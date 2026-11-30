@@ -13,6 +13,21 @@ const LABELS = {
     "content.publish": { success: "Published a page" },
     "content.discard_draft": { success: "Discarded a draft" },
     "content.restore": { success: "Restored an old version to the draft" },
+    "entry.create": { success: "Created an item" },
+    "entry.update": { success: "Edited an item" },
+    "entry.publish": { success: "Published an item" },
+    "entry.unpublish": { success: "Unpublished an item" },
+    "entry.reorder": { success: "Reordered an item" },
+    "entry.delete": { success: "Deleted an item" },
+    "inbox.status": { success: "Changed a submission's status" },
+    "inbox.note": { success: "Added a note to a submission" },
+    "inbox.delete": { success: "Deleted a submission" },
+    "inbox.export": { success: "Exported the inbox (CSV)" },
+    "user.access": { success: "Changed a user's role or status" },
+    "user.password_reset": { success: "Reset a user's password" },
+    "user.sessions_revoke": { success: "Signed out a user's devices" },
+    "settings.update": { success: "Changed site settings" },
+    "mail.test": { success: "Sent a test email", failure: "Test email failed" },
 };
 
 const REASONS = {

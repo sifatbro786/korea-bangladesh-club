@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useId } from "react";
-import { hasTranslatable } from "@/lib/content-schemas/fields";
+import { hasTranslatable, isShown } from "@/lib/content-schemas/fields";
 import { getIn, pathKey } from "./state";
 
 /**
@@ -50,9 +50,11 @@ function TextLeaf({ def, path, ctx }) {
     const value = getIn(ko ? ctx.ko : ctx.en, path);
     const english = ko ? getIn(ctx.en, path) : null;
     const error = ctx.errors[pathKey(ctx.lang, path)];
+    const locked = def.lockAfterCreate && !ctx.isNew;
     const props = {
         id,
-        disabled: ctx.disabled,
+        disabled: ctx.disabled || locked,
+        readOnly: locked || undefined,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": `${id}-msg`,
         lang: ko ? "ko" : undefined,
@@ -64,7 +66,7 @@ function TextLeaf({ def, path, ctx }) {
         const raw = e.target.value;
         ctx.set(ctx.lang, path, def.type === "number" ? (raw === "" ? (def.nullable ? null : 0) : Number(raw)) : raw);
     };
-    const type = { url: "url", href: "text", email: "email", phone: "tel", number: "number" }[def.type] ?? "text";
+    const type = { url: "url", href: "text", email: "email", phone: "tel", number: "number", date: "date" }[def.type] ?? "text";
 
     return (
         <div>
@@ -74,7 +76,7 @@ function TextLeaf({ def, path, ctx }) {
             ) : (
                 <input type={type} value={value ?? ""} onChange={onChange} inputMode={def.type === "url" ? "url" : undefined} {...props} />
             )}
-            <Help id={id} def={def} error={error} />
+            <Help id={id} def={locked ? { ...def, hint: "Can't be changed after the item is created (it is part of the page address)." } : def} error={error} />
         </div>
     );
 }
@@ -244,7 +246,7 @@ function ListField({ def, path, ctx }) {
     const canChange = !ko && !def.fixed && !ctx.disabled;
 
     return (
-        <fieldset className="rounded-md border border-line">
+        <fieldset className="min-w-0 rounded-md border border-line">
             <legend className="ml-3 px-1.5 text-sm font-semibold text-ink">
                 {def.label} <span className="font-normal text-ink-3">({items.length})</span>
             </legend>
@@ -305,7 +307,7 @@ function ListField({ def, path, ctx }) {
 
 function GroupField({ def, path, ctx }) {
     return (
-        <fieldset className="space-y-4 rounded-md border border-line px-4 pt-2 pb-4">
+        <fieldset className="min-w-0 space-y-4 rounded-md border border-line px-4 pt-2 pb-4">
             <legend className="px-1.5 text-sm font-semibold text-ink">{def.label}</legend>
             {def.hint ? <p className="text-[13px] text-ink-3">{def.hint}</p> : null}
             <Fields fields={def.fields} path={path} ctx={ctx} />
@@ -336,6 +338,7 @@ function FieldSwitch({ def, path, ctx }) {
 
 /** Render a set of fields at `path` for the current tab. */
 export default function Fields({ fields, path, ctx }) {
-    const visible = Object.entries(fields).filter(([, def]) => (ctx.lang === "ko" ? hasTranslatable(def) : true));
+    const siblings = getIn(ctx.en, path);
+    const visible = Object.entries(fields).filter(([, def]) => isShown(def, siblings) && (ctx.lang === "ko" ? hasTranslatable(def) : true));
     return visible.map(([key, def]) => <FieldSwitch key={key} def={def} path={[...path, key]} ctx={ctx} />);
 }

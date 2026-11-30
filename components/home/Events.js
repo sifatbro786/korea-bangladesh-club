@@ -53,9 +53,11 @@ export default async function Events({ data, upcoming, past }) {
                                 {featured.venue} · {featured.time}
                             </p>
                             <p className="mt-6">{featured.summary}</p>
-                            <div className="mt-10 md:mt-auto md:pt-10">
-                                <ArrowLink href={featured.rsvp.href}>{featured.rsvp.label}</ArrowLink>
-                            </div>
+                            {featured.rsvp?.href ? (
+                                <div className="mt-10 md:mt-auto md:pt-10">
+                                    <ArrowLink href={featured.rsvp.href}>{featured.rsvp.label}</ArrowLink>
+                                </div>
+                            ) : null}
                         </Reveal>
                     </article>
                 ) : null}

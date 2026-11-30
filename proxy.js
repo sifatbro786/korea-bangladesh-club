@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, hasLocale } from "@/lib/i18n/config";
 import { adminGate } from "@/lib/server/auth/gate";
+import { authCookies } from "@/lib/server/auth/cookies";
+import { verifyAccessToken } from "@/lib/server/auth/jwt";
+import { findRedirect, getSystemSettingsCached, maintenanceHtml } from "@/lib/server/system-settings";
 
 /**
  * Locale routing (no library).
@@ -12,6 +15,10 @@ import { adminGate } from "@/lib/server/auth/gate";
  *                           otherwise rewritten internally to `/en/...` (URL stays unprefixed).
  * No Accept-Language sniffing: crawlers and first-time visitors always get English at `/`,
  * Korean is one click away in the navbar and is remembered from then on.
+ *
+ * Site pages also get the admin's system switches (Settings, Phase 2.5; cached ~30 s, never
+ * blocks long if MongoDB is slow): redirects → maintenance page (503, signed-in admins pass)
+ * → `X-Robots-Tag: noindex` when search engines are blocked.
  */
 export async function proxy(request) {
     const url = request.nextUrl;
@@ -21,6 +28,28 @@ export async function proxy(request) {
     if (first === "admin") return adminGate(request);
     if (first === "api") return NextResponse.next();
 
+    const settings = await getSystemSettingsCached();
+    const redirect = findRedirect(settings.redirects, pathname);
+    if (redirect) return NextResponse.redirect(new URL(redirect.to, request.url), redirect.permanent ? 308 : 307);
+
+    if (settings.maintenance.enabled && !(await isSignedInAdmin(request))) {
+        return new NextResponse(maintenanceHtml(settings.maintenance, first === "ko" ? "ko" : "en"), {
+            status: 503,
+            headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "3600", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+        });
+    }
+
+    const response = localeRoute(request, url, pathname, first);
+    if (settings.noindex) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+}
+
+async function isSignedInAdmin(request) {
+    const token = request.cookies.get(authCookies().access.name)?.value;
+    return Boolean(token && (await verifyAccessToken(token)));
+}
+
+function localeRoute(request, url, pathname, first) {
     if (first === DEFAULT_LOCALE) {
         url.pathname = pathname.slice(DEFAULT_LOCALE.length + 1) || "/";
         return NextResponse.redirect(url, 308);

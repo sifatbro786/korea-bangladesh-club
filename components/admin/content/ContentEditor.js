@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
+import { entryEditorAction } from "@/app/admin/(panel)/collections/actions";
 import { editorAction } from "@/app/admin/(panel)/pages/actions";
 import { getContentSchema } from "@/lib/content-schemas";
+import { getEntrySchema } from "@/lib/content-schemas/entries";
 import { hasTranslatable } from "@/lib/content-schemas/fields";
 import { Alert, Button } from "../ui";
 import Fields from "./Fields";
@@ -22,16 +24,20 @@ import { listOp, normalize, setIn } from "./state";
  *   canEdit: boolean,
  *   canPublish: boolean,
  *   media: { key: string, src: string, alt: string, width: number, height: number, source: string }[],
+ *   entry?: { kind: string, key: string | null, published: boolean },
  * }} props
+ * `entry` switches to collection-item mode (Phase 2.4): Save / Save & publish instead of the
+ * draft workflow, the item's key locked after creation.
  */
-export default function ContentEditor({ docKey, initial, rev: initialRev, hasDraft, canEdit, canPublish, media }) {
-    const schema = getContentSchema(docKey);
+export default function ContentEditor({ docKey, initial, rev: initialRev, hasDraft, canEdit, canPublish, media, entry }) {
+    const schema = entry ? getEntrySchema(entry.kind) : getContentSchema(docKey);
+    const isNew = Boolean(entry && !entry.key);
     const [en, setEn] = useState(() => normalize(schema.fields, initial.en));
     const [ko, setKo] = useState(() => initial.ko ?? {});
     const [lang, setLang] = useState("en");
     const [dirty, setDirty] = useState(false);
     const [picker, setPicker] = useState(null);
-    const [state, formAction, pending] = useActionState(editorAction, {});
+    const [state, formAction, pending] = useActionState(entry ? entryEditorAction : editorAction, {});
     const [intent, setIntent] = useState(null);
 
     // After a successful save/publish the server state is what's on screen; after "discard" the
@@ -69,7 +75,7 @@ export default function ContentEditor({ docKey, initial, rev: initialRev, hasDra
     }, []);
 
     const translatable = Object.values(schema.fields).some(hasTranslatable);
-    const ctx = { en, ko, lang, disabled: !canEdit || pending, errors, media: mediaMap, set, list, pick: setPicker };
+    const ctx = { en, ko, lang, isNew, disabled: !canEdit || pending, errors, media: mediaMap, set, list, pick: setPicker };
     const payload = JSON.stringify({ en, ko });
 
     const tabs = [
@@ -79,7 +85,14 @@ export default function ContentEditor({ docKey, initial, rev: initialRev, hasDra
 
     return (
         <form action={formAction} className="pb-24">
-            <input type="hidden" name="key" value={docKey} />
+            {entry ? (
+                <>
+                    <input type="hidden" name="kind" value={entry.kind} />
+                    <input type="hidden" name="key" value={entry.key ?? ""} />
+                </>
+            ) : (
+                <input type="hidden" name="key" value={docKey} />
+            )}
             <input type="hidden" name="rev" value={rev} />
             <input type="hidden" name="payload" value={payload} />
 
@@ -121,6 +134,8 @@ export default function ContentEditor({ docKey, initial, rev: initialRev, hasDra
                                 <span className="text-success">{state.message}</span>
                             ) : dirty ? (
                                 <span className="text-warning">Unsaved changes</span>
+                            ) : entry ? (
+                                <span className="text-ink-3">{isNew ? "New items start unpublished." : entry.published ? "Live on the website — saving updates it immediately." : "Not published yet."}</span>
                             ) : (
                                 <span className="text-ink-3">{hasDraft ? "Editing the saved draft." : "Editing the published version."}</span>
                             )}
@@ -130,7 +145,19 @@ export default function ContentEditor({ docKey, initial, rev: initialRev, hasDra
                                 Reload
                             </button>
                         ) : null}
-                        {hasDraft && !dirty ? (
+                        {entry ? (
+                            <>
+                                <Button type="submit" name="intent" value="save" variant={canPublish && !entry.published ? "secondary" : "primary"} disabled={pending} onClick={() => setIntent("save")}>
+                                    {pending && intent === "save" ? "Saving…" : isNew ? "Create" : "Save"}
+                                </Button>
+                                {canPublish && !entry.published ? (
+                                    <Button type="submit" name="intent" value="save_publish" disabled={pending} onClick={() => setIntent("save_publish")}>
+                                        {pending && intent === "save_publish" ? "Publishing…" : isNew ? "Create & publish" : "Save & publish"}
+                                    </Button>
+                                ) : null}
+                            </>
+                        ) : null}
+                        {!entry && hasDraft && !dirty ? (
                             <Button
                                 type="submit"
                                 name="intent"
@@ -144,10 +171,12 @@ export default function ContentEditor({ docKey, initial, rev: initialRev, hasDra
                                 Discard draft
                             </Button>
                         ) : null}
-                        <Button type="submit" name="intent" value="save" variant="secondary" disabled={pending} onClick={() => setIntent("save")}>
-                            {pending && intent === "save" ? "Saving…" : "Save draft"}
-                        </Button>
-                        {canPublish ? (
+                        {!entry ? (
+                            <Button type="submit" name="intent" value="save" variant="secondary" disabled={pending} onClick={() => setIntent("save")}>
+                                {pending && intent === "save" ? "Saving…" : "Save draft"}
+                            </Button>
+                        ) : null}
+                        {!entry && canPublish ? (
                             <Button type="submit" name="intent" value="publish" disabled={pending} onClick={() => setIntent("publish")}>
                                 {pending && intent === "publish" ? "Publishing…" : "Publish"}
                             </Button>

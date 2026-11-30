@@ -12,24 +12,24 @@ export const ADMIN_NAV = [
         items: [
             { href: "/admin/pages", label: "Pages & settings", permission: "content.read" },
             { href: "/admin/media", label: "Media library", permission: "media.read" },
-            { href: "/admin/seo", label: "SEO", permission: "seo.manage", phase: "2.5" },
         ],
     },
     {
         label: "Club",
         items: [
-            { href: "/admin/events", label: "Events", permission: "content.read", phase: "2.4" },
-            { href: "/admin/news", label: "News & notices", permission: "content.read", phase: "2.4" },
-            { href: "/admin/members", label: "Members", permission: "content.read", phase: "2.4" },
-            { href: "/admin/inbox", label: "Inbox", permission: "inbox.read", phase: "2.4" },
+            { href: "/admin/collections/events", label: "Events", permission: "content.read" },
+            { href: "/admin/collections/posts", label: "News & notices", permission: "content.read" },
+            { href: "/admin/collections/companies", label: "Member companies", permission: "content.read" },
+            { href: "/admin/pages/members", label: "Members page", permission: "content.read" },
+            { href: "/admin/inbox", label: "Inbox", permission: "inbox.read" },
         ],
     },
     {
         label: "System",
         items: [
-            { href: "/admin/users", label: "Users", permission: "users.read", phase: "2.5" },
-            { href: "/admin/audit", label: "Audit log", permission: "audit.read", phase: "2.5" },
-            { href: "/admin/settings", label: "Settings", permission: "settings.manage", phase: "2.5" },
+            { href: "/admin/users", label: "Users", permission: "users.read" },
+            { href: "/admin/audit", label: "Audit log", permission: "audit.read" },
+            { href: "/admin/settings", label: "Settings", permission: "settings.manage" },
             { href: "/admin/account", label: "My account", permission: "dashboard.view" },
         ],
     },

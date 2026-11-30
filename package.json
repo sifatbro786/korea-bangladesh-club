@@ -17,6 +17,7 @@
         "lenis": "1.3.27",
         "mongoose": "9.13.1",
         "next": "16.4.6",
+        "nodemailer": "10.6.2",
         "react": "19.3.0",
         "react-dom": "19.3.0",
         "sharp": "0.35.5",

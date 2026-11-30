@@ -2,14 +2,14 @@
 
 import { useId, useRef, useState } from "react";
 import Arrow from "@/components/ui/Arrow";
+import { submitApplicationAction } from "@/lib/actions/forms";
 import Select from "@/components/ui/Select";
 import { Field, inputClass } from "@/components/forms/Field";
 
 /*
- * Membership application — Phase 1 UI only.
- * PHASE 2: replace `submit` with a Server Action: zod validation (same rules as below),
- * rate limit per IP, honeypot check, store in MongoDB, email the secretariat.
- * Do NOT launch with this mock — nothing is sent anywhere yet.
+ * Membership application. Client validation for instant feedback; the Server Action
+ * (lib/actions/forms.js → lib/server/forms.js) re-validates, rate-limits, stores it in the
+ * admin inbox and emails the secretariat.
  */
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -57,8 +57,24 @@ export default function ApplicationForm({ data, categories, t }) {
             return;
         }
         setStatus("sending");
-        await new Promise((r) => setTimeout(r, 700)); // PHASE 2: Server Action
-        setStatus("sent");
+        fd.set("locale", document.documentElement.lang === "ko" ? "ko" : "en");
+        let res;
+        try {
+            res = await submitApplicationAction(fd);
+        } catch {
+            res = { ok: false, error: "server" };
+        }
+        if (res.ok) return setStatus("sent");
+        setStatus("idle");
+        if (res.error === "invalid" && res.fields) {
+            // Server keys → the same translated messages the client uses.
+            const mapped = Object.fromEntries(Object.entries(res.fields).map(([k, key]) => [k, f.errors[key] ?? f.errors[k] ?? t.failed]));
+            setErrors(mapped);
+            const firstField = Object.keys(mapped)[0];
+            (formRef.current?.querySelector(`[data-field="${firstField}"]`) ?? formRef.current?.querySelector(`[name="${firstField}"]`))?.focus();
+            return;
+        }
+        setErrors({ form: res.error === "rate" ? t.tooMany : t.failed });
     }
 
     if (status === "sent") {
@@ -148,6 +164,11 @@ export default function ApplicationForm({ data, categories, t }) {
             </div>
 
             <div className="sm:col-span-2">
+                {errors.form ? (
+                    <p role="alert" className="mb-6 text-sm text-danger">
+                        {errors.form}
+                    </p>
+                ) : null}
                 <button
                     type="submit"
                     disabled={status === "sending"}
