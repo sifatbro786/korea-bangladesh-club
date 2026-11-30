@@ -1,7 +1,9 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/server/audit";
 import { getCurrentUser } from "@/lib/server/auth/dal";
 import { can } from "@/lib/server/auth/roles";
+import { CONTENT_TAG } from "@/lib/server/content-store";
 import { getEnv } from "@/lib/server/env";
 import { createUpload } from "@/lib/server/media/library";
 import { MediaInputError } from "@/lib/server/media/process";
@@ -57,6 +59,7 @@ export async function POST(request) {
             maxBytes,
         });
         if (!result.duplicate) {
+            revalidateTag(CONTENT_TAG.media, "max"); // the site's media map learns the new id
             await audit({
                 action: "media.upload",
                 actor: user,

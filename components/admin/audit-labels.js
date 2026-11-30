@@ -9,6 +9,10 @@ const LABELS = {
     "media.update": { success: "Edited image details" },
     "media.delete": { success: "Deleted an image", failure: "Image delete refused" },
     "content.refresh": { success: "Refreshed the public site" },
+    "content.save_draft": { success: "Saved a draft" },
+    "content.publish": { success: "Published a page" },
+    "content.discard_draft": { success: "Discarded a draft" },
+    "content.restore": { success: "Restored an old version to the draft" },
 };
 
 const REASONS = {

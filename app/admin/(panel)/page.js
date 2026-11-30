@@ -8,6 +8,10 @@ import { refreshSiteAction } from "./actions";
 
 export const metadata = { title: "Dashboard" };
 
+// Reads the session + URL per request: admin navigations block on the server by design
+// (silences the dev-only instant-navigation warning about params/searchParams).
+export const instant = false;
+
 const TZ = "Asia/Dhaka";
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 

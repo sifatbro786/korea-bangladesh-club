@@ -12,6 +12,10 @@ import { MEDIA_KEY_PATTERN } from "@/lib/server/models/Media";
 
 export const metadata = { title: "Image details" };
 
+// Reads the session + URL per request: admin navigations block on the server by design
+// (silences the dev-only instant-navigation warning about params/searchParams).
+export const instant = false;
+
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function MediaDetailPage({ params }) {

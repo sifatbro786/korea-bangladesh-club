@@ -1,6 +1,6 @@
 # HANDOVER — KBBCC
 
-_Last updated: 2026-11-30 · **Phase 2.2 done** (media library + content in MongoDB, static files as fallback) · MD Shafiul Islam (MD, STR Solutions Ltd) real on /members → next: **Phase 2.3 — page content editors** (new chat)_
+_Last updated: 2026-11-30 · **Phase 2.3 step 1 done** (editor engine: schema-driven EN/KO editor, draft → publish, history + restore, media picker; Site settings + Navigation editable) → next: **2.3 step 2 — Home page schema**_
 
 ## Project snapshot
 - Next.js 16.4.6 (App Router, JS), React 19.3, Tailwind v4.3 (via `@tailwindcss/turbopack`), React Compiler on, `cacheComponents` + `partialPrefetching` on.
@@ -67,6 +67,13 @@ _Last updated: 2026-11-30 · **Phase 2.2 done** (media library + content in Mong
   - `app/admin/(panel)/media/` — `page.js` (uploader, search/filter grid, usage badges, paging), `[key]/page.js` (focal point + crop previews, alt EN/KO, grade, credit, usage list, delete), `actions.js` (`updateMediaAction`, `deleteMediaAction`) · `components/admin/media/` (`MediaUploader`, `MediaEditForm`, `DeleteMediaForm`, `labels.js`)
   - `scripts/content-seed.mjs` → `npm run db:seed-content` (`--dry-run`, `--force`) · `scripts/lib/alias-hooks.mjs` (lets Node import `/content` files: `@/` alias + extension-less imports)
   - `public/images/members/shafiul-islam.jpg` — MD Shafiul Islam's portrait (Sifat, 2026-11-30)
+- **Page editors (Phase 2.3):**
+  - `lib/content-schemas/fields.js` — field builders `f.text/textarea/lines/url/href/email/phone/number/boolean/select/image/images/group/list` (+ `t: true` = translatable) · `lib/content-schemas/index.js` — `CONTENT_SCHEMAS` per document key (label, description, public `path`, fields). **Adding a page editor = adding its schema here.** Client-safe (the editor imports it too).
+  - `lib/server/content-validation.js` — schema → zod (EN loose: undescribed keys kept; KO: only `t` fields, described non-translatable fields forbidden), href safety + media-exists walk over the whole doc, `pruneOverrides()`
+  - `lib/server/content-admin.js` — `getEditorState`, `saveDraft`, `publish`, `discardDraft`, `listVersions`, `getVersion`, `restoreToDraft`, `listContentDocuments`, `listMediaOptions`; `ContentConflictError`
+  - `lib/server/models/Content.js` — `ContentDocument` gained `draft`, `draftRev`, `publishedAt`, `publishedBy`; new `ContentVersion` (snapshots, newest 50 per key)
+  - `app/admin/(panel)/pages/` — `page.js` (all documents: draft/version status), `[key]/page.js` (editor), `[key]/history/page.js` (versions, "fields that differ from live", restore), `actions.js` (`editorAction` save/publish/discard, `restoreVersionAction`)
+  - `components/admin/content/` — `ContentEditor` (tabs, sticky action bar, unsaved warning), `Fields` (renderers), `MediaPicker` (`<dialog>`), `RestoreForm`, `state.js` (`getIn/setIn/listOp/normalize`)
 
 ## Local setup (backend)
 1. `npm install` (adds mongoose, jose, bcryptjs, zod).
@@ -107,7 +114,9 @@ _Last updated: 2026-11-30 · **Phase 2.2 done** (media library + content in Mong
 - **Phase 2 — Backend + admin dashboard** (Next.js + MongoDB; one sub-phase per chat)
   - [x] **2.1 Foundation + auth** (2026-11-30): env + Mongo connection · User/Session/AuditLog/RateLimit models · login (bcrypt) → 15-min JWT access cookie + rotating refresh token with reuse detection · RBAC (super_admin/admin/editor/viewer) · login rate limit per email + IP · proxy gate for `/admin` · `/admin` root layout (neutral light), login, dashboard shell, my account (change password, forced on first login), forbidden, error boundary · audit helper · `npm run db:setup`
   - [x] **2.2 Media library + content migration** (2026-11-30): `Media`, `ContentDocument`, `ContentEntry` models · upload route (magic-byte sniff, 40 MP limit, EXIF rotate + strip, ≤2560px WebP, 8px blur, sha256 dedupe, rate limit, same-origin, audit) · files via Node `fs` in `MEDIA_DIR` + `/media/[name]` route (immutable cache, ETag/304, nosniff, CSP sandbox) · `npm run db:seed-content` · `lib/content.js` → content store (`"use cache"` + tags, static fallback) · media library UI (grid, search/filter, drag-drop multi upload with progress, alt EN/KO, grade, credit, focal point + crop previews, usage, guarded delete) · dashboard "Website content" panel + "Refresh public site" · `sharp` 0.35.5 direct dependency (Sifat approved)
-  - [ ] **2.3 Page content editors:** Home, About, Membership, Members page, Contact, Gallery, Legal, Navigation, Site settings — schema-driven editor, EN/KO tabs, media picker, draft → publish, version history + restore, `revalidateTag` on publish, audit with before/after
+  - [ ] **2.3 Page content editors** (one step per page):
+    - [x] Step 1 (2026-11-30): engine — schema-driven editor, EN/KO tabs (list ops mirrored to KO), media picker, save draft (editor) / publish (admin), discard, optimistic lock, history (50) + restore-to-draft, `updateTag` on publish, audit before/after · **Site settings** + **Navigation** schemas
+    - [ ] Step 2 Home · [ ] 3 About · [ ] 4 Membership · [ ] 5 Members page · [ ] 6 Contact · [ ] 7 Gallery · [ ] 8 Legal (privacy + terms) · [ ] 9 Event categories + news types (taxonomies; ko = key→label map, needs a small custom field) · [ ] 10 draft preview on the public site (Next `draftMode`) — optional
   - [ ] **2.4 Collections + inbox:** Events, News/Notices, Members directory CRUD (order, publish) · membership application + contact forms → Server Actions (zod, honeypot, rate limit, Mongo, SMTP email) · inbox (status, notes, CSV export)
   - [ ] **2.5 SEO, users, audit, settings, hardening:** SEO centre (per-page title/description/OG, noindex, redirects, sitemap) · user management (invite, role, disable, force reset, sessions list/revoke, admins can't touch super admins) · optional TOTP 2FA · audit log viewer (filters, diff) · settings (contact, social, SMTP test, maintenance) · dashboard stats · CSP/security headers · backup + deploy guide
 - **Phase 3 — E-commerce:** single-store B2B/B2C, managed by the club, connected to B&F's Kmarket.com.
@@ -260,6 +269,17 @@ _Last updated: 2026-11-30 · **Phase 2.2 done** (media library + content in Mong
 69. **Focal point** = `objectPosition` ("x% y%"), set by clicking/arrow keys on the image; previews show 16:9, 4:3, 4:5, 1:1 crops. Grade stays CSS (decision 7).
 70. **MD Shafiul Islam** (Sifat, 2026-11-30) — real: Managing Director, STR Solutions Ltd. Replaces dummy "Ashraful Alam" in the executive committee (with his own photo, `member-shafiul-islam`, grade none — cut-out on light background) and as STR's representative in the corporate directory (EN + KO "STR Solutions Ltd 대표이사"). Stock portrait `member-portrait-09` deleted so it is no longer credited.
 
+71. **Editor model (Phase 2.3):**
+    - Draft lives on the ContentDocument (`draft { en, ko, savedAt, savedBy, note }`); the site never reads it. Editors (`content.edit`) save drafts; admins (`content.publish`) publish. Publish takes what's on screen (saved or not).
+    - Optimistic lock: every write is filtered by `draftRev` (+ `version` on publish); a stale editor gets "Someone else saved…" + Reload, never a silent overwrite.
+    - First publish of a seeded doc also stores the original as a version ("Original (seeded from the code files)"), so the code-file content is always restorable. Restore = copy into the draft, never straight to live.
+    - KO is stored partial (empty → falls back to English); arrays align by index, so reorder/remove on the English tab is applied to KO in the same click. KO tab never adds/reorders.
+    - Validation is server-side from the same schema; errors come back as `{ "en.primary.2.label": msg }` and highlight the field + a count on the tab. Also enforced on every save: hrefs = `/path`, `/path#x`, `https://…`, `mailto:`, `tel:` only (no `javascript:`, `//host`, plain http); every `image`/`images`/`logo` id must exist in the library.
+    - Publish → `updateTag(content:<key>)` + `updateTag(media)` (a freshly uploaded image must resolve). Upload route now `revalidateTag(media, "max")`.
+    - Media usage (delete guard) also counts unpublished drafts.
+72. **`export const instant = false`** on admin pages that read `params`/`searchParams` (dashboard, media, media/[key], pages/[key], history): Next 16.4's dev-only instant-navigation check otherwise shows an overlay error ("encountered URL data…"). Verified: page-level export silences it, root-layout export does not. Add it to every new admin page that reads params/searchParams.
+73. Sidebar: "Pages & settings" (`/admin/pages`) replaces the separate Pages/Navigation placeholders — Navigation and Site settings are entries in that list.
+
 ## Open items (waiting on client/Sifat)
 - **Real member list for `/members`** — office bearers (with ranks), executive committee, directory by category, portraits, and each member's consent to be listed. Everything there now is dummy.
 - **Korean (KO) copy is fully drafted** (Claude): a native Korean speaker (club member) must proofread `content/ko/*` and `lib/i18n/dictionaries/ko.js` before launch. Legal pages also need the club's legal adviser.
@@ -281,13 +301,14 @@ _Last updated: 2026-11-30 · **Phase 2.2 done** (media library + content in Mong
 - Secretariat email for form notifications (`MAIL_INBOX_TO`) + SMTP account.
 - Real domain for the VPS launch → `SITE_URL`.
 - Companies are migrated (`ContentEntry` kind `companies`); logo upload + order + url editing comes with 2.4's CRUD.
-- 2.3 editors: validate `en`/`ko` per key with zod before saving, bump `version`, keep history, `updateTag(content:<key>)`. Media picker = `listMedia()` + the library grid.
+- 2.3 remaining steps only add schemas to `lib/content-schemas/index.js` (read the content file + `content/ko/<key>.js` first so every field the components use is described; `t: true` exactly where `content/ko` has overrides).
 
 ## Known caveats
 - Unknown event/news slugs (`/events/xyz`) stream the not-found UI with status 200 (Partial Prerender fallback) — pre-existing Next behaviour, not caused by i18n. Fine for now; revisit with Phase 2 data.
 - `.next/kbbcc-src.tgz` is a throwaway source snapshot used for browser testing; it is inside the gitignored build folder and disappears on the next `next build`/clean.
 - Lockfile was edited surgically to add only gsap + lenis (a Linux npm 10 would drop the `libc` fields your Windows npm writes). Run `npm install` once on Windows to confirm it is a no-op.
 - `node_modules` was installed on Windows; build/lint must be run on Sifat's machine (`npm run build`, `npm run lint`).
+- **Phase 2.3 step 1 verified without MongoDB:** build + lint clean; validator unit-checked against the real navigation + site documents (round-trip identical, KO unchanged) and 12 bad inputs (javascript:/`//host`/http hrefs, empty required label, KO overriding an href, >8 menu items, missing/injected image ids, bad email); list-op alignment EN↔KO incl. short KO arrays; editor UI rendered in headless Chrome through a temporary harness (EN tab, KO tab after a reorder shows the right Korean label, media picker dialog) — harness deleted. **On Sifat's machine:** `npm run db:setup` (new ContentVersion index) → `/admin/pages` → Navigation → rename a menu item → Save draft (site unchanged) → Publish (header changes) → History → Restore the original → Publish.
 - **Phase 2.2 was also verified without a live MongoDB** (none reachable from the sandbox): build + lint clean; site renders from the static fallback with an unreachable `MONGODB_URI`; `/members` + `/ko/members` show MD Shafiul Islam; sharp pipeline unit-checked (EXIF rotate 4000×3000 → 1920×2560, metadata stripped, PNG alpha, SVG/HTML-as-JPG/tiny/truncated/81 MP bomb all refused with clear messages); file-name guard (traversal, other extensions, upper case refused); `/media` route 200 / 404 / 304 + headers; image optimizer serves `/media/*`; upload API 403 cross-site, 401 signed-out. **On Sifat's machine with Atlas:** `db:setup` → `db:seed-content` → dashboard shows Database → upload a JPEG → edit alt/focal point → check the site updates → try deleting a used image (refused) and an unused upload (file removed from `storage/media`).
 - **Phase 2.1 was verified without a live MongoDB** (no Mongo binary reachable from the sandbox): build + lint clean, unit checks (JWT sign/verify/tamper, open-redirect guard, password policy, RBAC, env parsing) and HTTP checks with `next start` (gate redirect chain, refresh 401/403, cookie clearing, login page, noindex, site routes unchanged). The sign-in → dashboard → change password → sign out flow must be tested on Sifat's machine with a real DB (steps in the 2.1 report).
 - Lockfile for the 2.1 deps was regenerated with **npm 11** `--package-lock-only` (keeps the `libc` fields; diff = additions only). `npm install` on Windows should be a no-op apart from installing the new packages.

@@ -12,6 +12,10 @@ import { MEDIA_SOURCES } from "@/lib/server/models/Media";
 
 export const metadata = { title: "Media library" };
 
+// Reads the session + URL per request: admin navigations block on the server by design
+// (silences the dev-only instant-navigation warning about params/searchParams).
+export const instant = false;
+
 const one = (v) => (Array.isArray(v) ? v[0] : v);
 
 export default async function MediaPage({ searchParams }) {
