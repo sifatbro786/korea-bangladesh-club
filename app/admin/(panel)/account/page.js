@@ -3,6 +3,10 @@ import { Alert, Badge, PageHeader, Panel } from "@/components/admin/ui";
 import { requireUser } from "@/lib/server/auth/dal";
 import { ROLE_LABELS } from "@/lib/server/auth/roles";
 
+// Reads the session cookie per request: admin navigations block on the server by design
+// (silences Next 16.4's dev-only instant-navigation check — HANDOVER decision 72).
+export const instant = false;
+
 export const metadata = { title: "My account" };
 
 export default async function AccountPage() {

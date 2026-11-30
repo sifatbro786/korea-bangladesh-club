@@ -4,6 +4,10 @@ import { requirePermission } from "@/lib/server/auth/dal";
 import { ROLE_LABELS, can } from "@/lib/server/auth/roles";
 import { listUsers } from "@/lib/server/users";
 
+// Reads the session cookie per request: admin navigations block on the server by design
+// (silences Next 16.4's dev-only instant-navigation check — HANDOVER decision 72).
+export const instant = false;
+
 export const metadata = { title: "Users" };
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

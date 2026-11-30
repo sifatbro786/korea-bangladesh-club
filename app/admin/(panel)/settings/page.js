@@ -4,6 +4,10 @@ import { requirePermission } from "@/lib/server/auth/dal";
 import { inboxRecipients, mailConfigured } from "@/lib/server/mail";
 import { readSystemSettings } from "@/lib/server/system-settings";
 
+// Reads the session cookie per request: admin navigations block on the server by design
+// (silences Next 16.4's dev-only instant-navigation check — HANDOVER decision 72).
+export const instant = false;
+
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {

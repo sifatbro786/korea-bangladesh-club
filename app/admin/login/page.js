@@ -4,6 +4,10 @@ import LoginForm from "@/components/admin/LoginForm";
 import { getCurrentUser } from "@/lib/server/auth/dal";
 import { safeAdminPath } from "@/lib/server/auth/paths";
 
+// Reads the session cookie per request: admin navigations block on the server by design
+// (silences Next 16.4's dev-only instant-navigation check — HANDOVER decision 72).
+export const instant = false;
+
 export const metadata = { title: "Sign in" };
 
 /**
