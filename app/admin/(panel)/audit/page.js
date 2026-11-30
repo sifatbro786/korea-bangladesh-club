@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fieldPath, formatValue, metaRows } from "@/components/admin/audit-format";
 import { auditLabel } from "@/components/admin/audit-labels";
 import { Badge, PageHeader, Panel, buttonClass } from "@/components/admin/ui";
 import { auditActionGroups, searchAudit } from "@/lib/server/audit";
@@ -17,7 +18,7 @@ const INPUT = "block h-10 rounded-md border border-line bg-panel px-3 text-[14px
 function flatten(value, path = [], out = new Map()) {
     if (Array.isArray(value)) value.forEach((v, i) => flatten(v, [...path, String(i + 1)], out));
     else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) flatten(v, [...path, k], out);
-    else out.set(path.join(" › ") || "(value)", value);
+    else out.set(fieldPath(path), value);
     return out;
 }
 
@@ -28,7 +29,7 @@ function diff(changes) {
     return keys.filter((k) => before.get(k) !== after.get(k)).map((k) => ({ path: k, before: before.get(k), after: after.get(k) }));
 }
 
-const show = (v) => (v === undefined ? "—" : v === null ? "null" : typeof v === "string" ? v : JSON.stringify(v));
+const show = formatValue;
 
 export default async function AuditPage({ searchParams }) {
     await requirePermission("audit.read");
@@ -119,7 +120,7 @@ export default async function AuditPage({ searchParams }) {
                                                 {e.status === "failure" ? <span className="sr-only"> (failed)</span> : null}
                                             </p>
                                             <p className="text-[12px] text-ink-3">
-                                                {e.actor ? `${e.actor.name ?? e.actor.email}${e.actor.email && e.actor.name ? ` <${e.actor.email}>` : ""}` : "—"} · {e.ip ?? "—"} · <code>{e.action}</code>
+                                                {e.actor ? `${e.actor.name ?? e.actor.email}${e.actor.email && e.actor.name ? ` <${e.actor.email}>` : ""}` : "—"} · {e.ip ?? "—"}
                                             </p>
                                         </div>
                                         {e.status === "failure" ? <Badge tone="danger">Failed</Badge> : null}
@@ -150,7 +151,16 @@ export default async function AuditPage({ searchParams }) {
                                                     </tbody>
                                                 </table>
                                             ) : null}
-                                            {e.meta ? <pre className="mt-2 overflow-x-auto rounded-sm bg-sunken p-2 text-[12px] text-ink-2">{JSON.stringify(e.meta, null, 2)}</pre> : null}
+                                            {metaRows(e.meta).length ? (
+                                                <dl className="mt-2 grid gap-x-4 gap-y-1 rounded-sm bg-sunken px-3 py-2 text-[13px] sm:grid-cols-[180px_minmax(0,1fr)]">
+                                                    {metaRows(e.meta).map((row) => (
+                                                        <div key={row.label} className="contents">
+                                                            <dt className="text-ink-3">{row.label}</dt>
+                                                            <dd className="break-words text-ink">{row.value}</dd>
+                                                        </div>
+                                                    ))}
+                                                </dl>
+                                            ) : null}
                                         </details>
                                     ) : null}
                                 </li>
