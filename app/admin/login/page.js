@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }) {
         <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-on-primary lg:flex">
                 <div className="flex items-center gap-3">
-                    <Image src="/images/brand/logo.png" alt="" width={44} height={44} className="rounded-full" />
+                    <Image src="/images/brand/logo.png" alt="" width={88} height={44} className="h-11 w-auto" />
                     <span className="text-[13px] tracking-wide text-on-primary/80">Korea Bangladesh Business &amp; Cultural Club</span>
                 </div>
 
@@ -51,7 +51,7 @@ export default async function LoginPage({ searchParams }) {
             <section className="flex items-center justify-center px-6 py-16">
                 <div className="w-full max-w-[380px]">
                     <div className="mb-10 flex items-center gap-3 lg:hidden">
-                        <Image src="/images/brand/logo.png" alt="" width={36} height={36} className="rounded-full" />
+                        <Image src="/images/brand/logo.png" alt="" width={72} height={36} className="h-9 w-auto" />
                         <span className="text-[13px] text-ink-2">KBBCC Admin</span>
                     </div>
                     <h1 className="font-display text-[30px] leading-tight text-ink">Sign in</h1>

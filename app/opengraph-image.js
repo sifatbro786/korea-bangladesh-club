@@ -26,7 +26,7 @@ export default async function Image() {
                     color: "#F4F1EA",
                 }}
             >
-                <img src={logoSrc} width={240} height={240} alt="" />
+                <img src={logoSrc} width={320} height={161} alt="" />
                 <div style={{ display: "flex", flexDirection: "column" }}>
                     <div style={{ fontSize: 24, letterSpacing: 8, color: "#C6A87C", textTransform: "uppercase" }}>
                         A private members’ club in Dhaka

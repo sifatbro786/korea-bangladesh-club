@@ -18,7 +18,7 @@ export default async function InitialLoader() {
         <div className="loader grain" aria-hidden="true">
             <div className="loader-inner">
                 {logo ? (
-                    <Image src={logo.src} alt="" width={112} height={112} sizes="112px" loading="eager" className="loader-logo mb-8 size-24 md:size-28" />
+                    <Image src={logo.src} alt="" width={160} height={80} sizes="160px" loading="eager" className="loader-logo mb-8 h-16 w-auto md:h-20" />
                 ) : null}
                 <p className="loader-kicker text-label uppercase tracking-label text-accent">
                     Korea &nbsp;·&nbsp; Bangladesh

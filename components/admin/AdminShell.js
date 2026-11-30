@@ -28,7 +28,7 @@ export default function AdminShell({ user, keepAliveMs, children }) {
 
             <aside className="border-b border-line bg-panel lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0">
                 <div className="flex h-16 items-center gap-3 border-b border-line px-5">
-                    <Image src="/images/brand/logo.png" alt="" width={30} height={30} className="rounded-full" />
+                    <Image src="/images/brand/logo.png" alt="" width={60} height={30} className="h-[30px] w-auto" />
                     <div className="leading-tight">
                         <p className="text-[14px] font-semibold text-ink">KBBCC</p>
                         <p className="text-[12px] text-ink-3">Admin console</p>

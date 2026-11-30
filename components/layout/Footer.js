@@ -64,7 +64,7 @@ export default async function Footer({ locale } = {}) {
                     <div className="md:col-span-5">
                         <div className="flex items-center gap-5">
                             {site.logo ? (
-                                <Image src={site.logo.image.src} alt={site.logo.image.alt} width={88} height={88} sizes="88px" className="size-[88px]" />
+                                <Image src={site.logo.image.src} alt={site.logo.image.alt} width={128} height={64} sizes="128px" className="h-16 w-auto" />
                             ) : null}
                             <p className="font-display text-[2rem] leading-none tracking-[0.18em] text-heading">KBBCC</p>
                         </div>

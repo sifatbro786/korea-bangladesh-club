@@ -31,7 +31,7 @@ _Last updated: 2026-11-30 · **Phase 2 complete** (2.4 collections + forms + inb
 - `components/about/`, `components/membership/`, `components/events/` — page sections; `ApplicationForm` + `EventsBrowser` are the client islands
 - `app/(site)/about`, `app/(site)/membership`, `app/(site)/events`, `app/(site)/events/[slug]` (generateStaticParams over all slugs; unknown slug → 404)
 - `content/about.js`, `content/membership.js`, `content/events.js` (events collection with admin-set `status`)
-- `public/images/brand/logo.png` — official emblem cut out from the JPEG (corner background removed by flood fill, ribbon intact); `app/icon.png`, `app/apple-icon.png`, `app/favicon.ico` generated from it
+- `public/images/brand/logo.png` — official logo v2 (Sifat, 2026-11-30): **emblem only** (two linked circles + hands, 669×336, transparent). Used on the dark site (header, footer, loader, OG image) and in admin. `logo-full.png` = emblem + navy "KBBCC" wordmark (671×526) — light backgrounds only, the navy text disappears on #0B0C0E. `app/icon.png` (256), `app/favicon.ico` (16/32/48, transparent) and `app/apple-icon.png` (180, ivory plate) generated from the emblem
 - `content/navigation.js`, `content/home.js` — nav + homepage copy (mirrors future Mongo docs); `draft: true` marks placeholder copy
 - `app/dev/media/` — dev-only media/grade preview (`/dev/media`, 404 in production)
 - `app/dev/motion/` — dev-only motion check (`/dev/motion`: anchors, Reveal, GSAP scrub/parallax)
@@ -46,7 +46,7 @@ _Last updated: 2026-11-30 · **Phase 2 complete** (2.4 collections + forms + inb
 - `components/ui/InlineScript.js` — pre-paint inline script without React's dev "script tag" warning (used for the loader head script)
 - `components/media/ClubImage.js` — the only image primitive (next/image + grade + blur placeholder)
 - `public/images/club/` — real club photos, renamed by scene (15 files)
-- `public/images/brand/logo-source.jpeg` — low-res source logo (324px JPEG); needs a vector replacement
+- `design-refs/logo-source.png` — 1024px source of logo v2 (white background). Old circular badge removed (in git history)
 - `design-refs/inspiration/` — taste references (moved out of `public/` so they are not deployed)
 - `design-refs/_unused-club-photos/` — duplicates, burst shots and the AI banner (kept, not deleted)
 
@@ -304,20 +304,21 @@ _Last updated: 2026-11-30 · **Phase 2 complete** (2.4 collections + forms + inb
 81. **System settings in proxy.js:** read from MongoDB at most every 30 s per process, 1.5 s timeout, 30 s back-off when the DB is down (the site then runs without switches). Order: redirect (paths without a dot only — `.html` etc. go in nginx) → maintenance (503 + Retry-After; anyone with a valid admin access cookie passes) → `X-Robots-Tag: noindex` when "hide from search engines" is on. Saving Settings clears the cache in that process; other processes catch up within 30 s.
 82. **Security headers** (`next.config.mjs`, all routes): nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN (admin keeps DENY from the gate), Permissions-Policy, `poweredByHeader: false`; production only: CSP (`'unsafe-inline'` scripts because pages are prerendered — no nonces; images only same-origin through `/_next/image`; Google Maps iframe allowed) and HSTS when `SITE_URL` is https. Verified in Chrome on a production build: no CSP violations on home (with loader), membership, events, news, gallery, members, /ko, contact (map loaded), admin login.
 83. **Phase 2 items intentionally not built:** 2FA (Sifat), Google site verification field (use the DNS TXT method in Search Console), per-page OG images (the generated default is used everywhere), public draft preview (decision 74), invite emails (temporary password is handed over in person).
+84. **Logo v2 (Sifat, 2026-11-30):** the site shows the emblem only — next to the text wordmark in the header, "KBBCC" in Cormorant in the footer and the loader's letters — because the logo's navy "KBBCC" and outer ring are near-invisible on #0B0C0E. The emblem is 2:1, so every logo `<Image>` uses a fixed height (`h-8/h-10` header, `h-16` footer, `h-16/h-20` loader, `h-[30px]`–`h-11` admin) with `w-auto`. Background removed by colour-to-alpha against white (no white fringe on dark); the white hairlines between the hands become transparent.
 73. Sidebar: "Pages & settings" (`/admin/pages`) replaces the separate Pages/Navigation placeholders — Navigation and Site settings are entries in that list.
 
 ## Open items (waiting on client/Sifat)
 - **Real member list for `/members`** — office bearers (with ranks), executive committee, directory by category, portraits, and each member's consent to be listed. Everything there now is dummy.
 - **Korean (KO) copy is fully drafted** (Claude): a native Korean speaker (club member) must proofread `content/ko/*` and `lib/i18n/dictionaries/ko.js` before launch. Legal pages also need the club's legal adviser.
 - **Korean web font (step 24g):** Hahmlet ships Hangul but the full file is large (MBs); options: subset Hahmlet to the Hangul actually used, or Pretendard / Noto Sans KR for body. Until then Korean uses OS fonts.
-- Logo as SVG or high-res transparent PNG.
+- Logo as SVG (the 1024px PNG works up to ~670px wide).
 - Member companies: website URLs (only STR has one), a larger Parkscene logo, exact brand spelling (e.g. "nexoIT Solution" casing). Logos for all 10 are in.
 - President's real message for the homepage quote, his company/title and Hangul name spelling (name + portrait confirmed: Chongwan Park). Rest of the committee list still needed.
 - Original high-res photos (not WhatsApp-compressed), especially the club space at Rupayan Millennium Square.
 - Club phone, email and social links (`content/site.js` has them as `null`).
 - **Draft copy to confirm/replace** (`draft: true` in `content/home.js`): the featured event (12 Dec 2026, Winter Session), membership tiers, the President's quote, two clubhouse space descriptions.
 - Committee names (About page shows "To be confirmed"), real event calendar, tier fees, membership process — all `draft: true`.
-- Logo is a raster cut-out (324px). Ask the club for the SVG / original artwork for crisp large sizes.
+- Logo is a raster cut-out from a 1024px PNG. Ask the club for the SVG / original artwork for crisp large sizes. The Mongo `brand-logo` media record still says 324×324 until `db:seed-content -- --force` (harmless: every logo `<Image>` sets a fixed height + `w-auto`).
 
 ## Phase 2 — decisions/inputs still needed
 - MongoDB host (Atlas vs on the VPS) → just `MONGODB_URI`; code is the same.

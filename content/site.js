@@ -5,7 +5,7 @@
 export const site = {
     name: "Korea Bangladesh Business & Cultural Club",
     shortName: "KBBCC",
-    logo: { image: "brand-logo" }, // raster cut-out of the official emblem; swap for SVG when the club supplies one
+    logo: { image: "brand-logo" }, // emblem only (2:1); the full lockup with the navy "KBBCC" is logo-full.png, for light backgrounds
     address: {
         building: "Rupayan Millennium Square",
         line1: "Plot Cha-69, 10th Floor",

@@ -20,11 +20,11 @@ function Wordmark({ logo, compact, homeLabel }) {
                 <Image
                     src={logo.src}
                     alt=""
-                    width={48}
-                    height={48}
-                    sizes="48px"
+                    width={80}
+                    height={40}
+                    sizes="80px"
                     loading="eager"
-                    className={`h-auto shrink-0 transition-[width] duration-500 ease-club ${compact ? "w-10" : "w-12"}`}
+                    className={`w-auto shrink-0 transition-[height] duration-500 ease-club ${compact ? "h-8" : "h-10"}`}
                 />
             ) : null}
             {/* Full club name as the wordmark (the "KBBCC" acronym is already in the emblem).
