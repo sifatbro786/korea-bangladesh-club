@@ -147,8 +147,7 @@ export default async function MediaPage({ searchParams }) {
                         <>
                             <p className="font-medium text-ink">The library is empty.</p>
                             <p className="mx-auto mt-1.5 max-w-lg text-[14px] text-ink-3">
-                                The website is still showing the images from the code. Import them once with{" "}
-                                <code className="rounded-sm bg-sunken px-1 py-0.5 text-ink-2">npm run db:seed-content</code>, then upload new ones here.
+                                Upload the first images with the box above.
                             </p>
                         </>
                     )}

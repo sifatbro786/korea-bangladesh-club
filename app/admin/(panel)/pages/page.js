@@ -26,7 +26,7 @@ export default async function PagesIndex() {
 
             {!docs.length ? (
                 <Alert tone="warning" className="mb-6">
-                    The content isn&rsquo;t in the database yet. Run <code>npm run db:seed-content</code> once, then come back.
+                    The pages aren&rsquo;t ready to edit yet. Please contact your website developer.
                 </Alert>
             ) : null}
 
@@ -46,7 +46,7 @@ export default async function PagesIndex() {
                                     ) : (
                                         <span className="text-[15px] font-medium text-ink-2">{DOCUMENT_LABELS[key]}</span>
                                     )}
-                                    <p className="mt-0.5 text-[13px] text-ink-3">{schema?.description ?? "Editor arrives in a later step of Phase 2.3."}</p>
+                                    <p className="mt-0.5 text-[13px] text-ink-3">{schema?.description}</p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-3">
                                     {doc?.draft ? (
@@ -55,15 +55,12 @@ export default async function PagesIndex() {
                                             {doc.draft.savedAt ? ` · ${when(doc.draft.savedAt)}` : ""}
                                         </Badge>
                                     ) : null}
-                                    {doc ? (
+                                    {doc?.publishedAt ? (
                                         <span className="tabular-nums">
-                                            v{doc.version}
-                                            {doc.publishedAt ? ` · published ${when(doc.publishedAt)}${doc.publishedBy ? ` by ${doc.publishedBy}` : ""}` : " · from the code files"}
+                                            Last published {when(doc.publishedAt)}
+                                            {doc.publishedBy ? ` by ${doc.publishedBy}` : ""}
                                         </span>
-                                    ) : (
-                                        <Badge>Not imported</Badge>
-                                    )}
-                                    {!schema ? <Badge>Coming soon</Badge> : null}
+                                    ) : null}
                                 </div>
                             </li>
                         );

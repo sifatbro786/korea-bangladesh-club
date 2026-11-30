@@ -74,7 +74,6 @@ export default async function CollectionPage({ params, searchParams }) {
                                             {item.en?.status ? <Badge>{item.en.status === "upcoming" ? "Upcoming" : "Past"}</Badge> : null}
                                             {item.en?.date ? <span className="tabular-nums">{dateFmt.format(new Date(`${item.en.date}T00:00:00Z`))}</span> : null}
                                             {item.en?.category || item.en?.type ? <span>{item.en.category ?? item.en.type}</span> : null}
-                                            {item.en?.draft ? <span title="Placeholder copy from the build — replace before launch">· placeholder</span> : null}
                                         </p>
                                     </div>
                                     {canPublish ? (
@@ -105,7 +104,7 @@ export default async function CollectionPage({ params, searchParams }) {
                     </ul>
                 ) : (
                     <p className="px-5 py-10 text-center text-ink-3">
-                        Nothing here yet{items.length === 0 ? " — or the content isn't in the database yet (npm run db:seed-content)." : "."}
+                        Nothing here yet.
                     </p>
                 )}
             </Panel>

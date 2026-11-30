@@ -70,7 +70,7 @@ export async function saveSettingsAction(_prev, formData) {
 export async function testEmailAction() {
     const user = await authorizeAction("settings.manage");
     if (!user || user.mustChangePassword) return { error: "Only a super admin can send test emails." };
-    if (!mailConfigured()) return { error: "SMTP isn't configured — set SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_INBOX_TO." };
+    if (!mailConfigured()) return { error: "Email isn't set up on the server yet — ask your website developer." };
     const res = await sendMail({
         to: user.email,
         subject: "KBBCC — test email",

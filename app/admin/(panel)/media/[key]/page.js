@@ -81,7 +81,7 @@ export default async function MediaDetailPage({ params }) {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="px-5 py-4 text-[14px] text-ink-3">Pick it in a page editor (Phase 2.3) to show it on the site.</p>
+                            <p className="px-5 py-4 text-[14px] text-ink-3">Choose it in a page or event editor to show it on the site.</p>
                         )}
                     </Panel>
 

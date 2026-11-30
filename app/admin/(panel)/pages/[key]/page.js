@@ -28,7 +28,7 @@ export default async function EditPage({ params }) {
             <>
                 <PageHeader title={schema.label} />
                 <Alert tone="warning">
-                    This document isn&rsquo;t in the database yet. Run <code>npm run db:seed-content</code> once, then reload.
+                    This page isn&rsquo;t ready to edit yet. Please contact your website developer.
                 </Alert>
             </>
         );
@@ -70,10 +70,12 @@ export default async function EditPage({ params }) {
             />
             <p className="-mt-4 mb-8 flex flex-wrap items-center gap-2 text-[13px] text-ink-3">
                 {status}
-                <span className="tabular-nums">
-                    Live: version {state.version}
-                    {published.publishedAt ? ` · ${when(published.publishedAt)}${published.publishedBy ? ` by ${published.publishedBy}` : ""}` : " · imported from the code files"}
-                </span>
+                {published.publishedAt ? (
+                    <span className="tabular-nums">
+                        Last published {when(published.publishedAt)}
+                        {published.publishedBy ? ` by ${published.publishedBy}` : ""}
+                    </span>
+                ) : null}
             </p>
 
             <ContentEditor

@@ -47,7 +47,7 @@ export default async function InboxPage({ searchParams }) {
             ) : null}
             {!mailConfigured() ? (
                 <Alert tone="warning" className="mb-6">
-                    Email notifications are off — set SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_INBOX_TO in the server environment. Submissions still arrive here.
+                    Email notifications are off — ask your website developer to set up email. Submissions still arrive here.
                 </Alert>
             ) : null}
 
