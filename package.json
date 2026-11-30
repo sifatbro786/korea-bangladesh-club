@@ -28,6 +28,6 @@
         "tailwindcss": "4.3.3"
     },
     "engines": {
-        "node": ">=20.19"
+        "node": ">=24"
     }
 }
