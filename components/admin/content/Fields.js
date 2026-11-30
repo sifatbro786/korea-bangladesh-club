@@ -62,7 +62,7 @@ function TextLeaf({ def, path, ctx }) {
     };
     const onChange = (e) => {
         const raw = e.target.value;
-        ctx.set(ctx.lang, path, def.type === "number" ? (raw === "" ? 0 : Number(raw)) : raw);
+        ctx.set(ctx.lang, path, def.type === "number" ? (raw === "" ? (def.nullable ? null : 0) : Number(raw)) : raw);
     };
     const type = { url: "url", href: "text", email: "email", phone: "tel", number: "number" }[def.type] ?? "text";
 
@@ -95,7 +95,14 @@ function SelectLeaf({ def, path, ctx }) {
     return (
         <div>
             <Label id={id} def={def} />
-            <select id={id} value={getIn(ctx.en, path) ?? ""} disabled={ctx.disabled} onChange={(e) => ctx.set("en", path, e.target.value)} className={`${INPUT} h-10 ${error ? "border-danger" : "border-line"}`}>
+            <select
+                id={id}
+                value={getIn(ctx.en, path) ?? ""}
+                disabled={ctx.disabled}
+                onChange={(e) => ctx.set("en", path, e.target.value === "" && def.nullable ? null : e.target.value)}
+                className={`${INPUT} h-10 ${error ? "border-danger" : "border-line"}`}
+            >
+                {def.nullable ? <option value="">—</option> : null}
                 {def.options.map((o) => (
                     <option key={o.value} value={o.value}>
                         {o.label}
@@ -114,26 +121,30 @@ function LinesLeaf({ def, path, ctx }) {
     const enLines = getIn(ctx.en, path) ?? [];
     const lines = ko ? enLines.map((_, i) => getIn(ctx.ko, [...path, i]) ?? "") : enLines.length ? enLines : [""];
     const error = ctx.errors[pathKey(ctx.lang, path)] ?? Object.entries(ctx.errors).find(([k]) => k.startsWith(`${pathKey(ctx.lang, path)}.`))?.[1];
+    const unit = def.multiline ? "Paragraph" : "Line";
 
     return (
         <div>
             <Label id={`${id}-0`} def={ko ? { ...def, required: false } : def} />
             <div className="space-y-2">
                 {lines.map((line, i) => (
-                    <div key={i} className="flex gap-2">
-                        <input
-                            id={`${id}-${i}`}
-                            value={line ?? ""}
-                            disabled={ctx.disabled}
-                            maxLength={def.max}
-                            lang={ko ? "ko" : undefined}
-                            placeholder={ko ? enLines[i] : `Line ${i + 1}`}
-                            aria-label={i ? `${def.label}, line ${i + 1}` : undefined}
-                            onChange={(e) => ctx.set(ctx.lang, [...path, i], e.target.value)}
-                            className={`${INPUT} h-10 ${error ? "border-danger" : "border-line"}`}
-                        />
+                    <div key={i} className="flex items-start gap-2">
+                        {(() => {
+                            const props = {
+                                id: `${id}-${i}`,
+                                value: line ?? "",
+                                disabled: ctx.disabled,
+                                maxLength: def.max,
+                                lang: ko ? "ko" : undefined,
+                                placeholder: ko ? enLines[i] : `${unit} ${i + 1}`,
+                                "aria-label": i ? `${def.label}, ${unit.toLowerCase()} ${i + 1}` : undefined,
+                                onChange: (e) => ctx.set(ctx.lang, [...path, i], e.target.value),
+                                className: `${INPUT} ${def.multiline ? "py-2" : "h-10"} ${error ? "border-danger" : "border-line"}`,
+                            };
+                            return def.multiline ? <textarea rows={4} {...props} /> : <input {...props} />;
+                        })()}
                         {!ko && lines.length > 1 ? (
-                            <button type="button" className={smallBtn} disabled={ctx.disabled} onClick={() => ctx.list(path, { type: "remove", index: i })} aria-label={`Remove line ${i + 1}`}>
+                            <button type="button" className={smallBtn} disabled={ctx.disabled} onClick={() => ctx.list(path, { type: "remove", index: i })} aria-label={`Remove ${unit.toLowerCase()} ${i + 1}`}>
                                 Remove
                             </button>
                         ) : null}
@@ -142,7 +153,7 @@ function LinesLeaf({ def, path, ctx }) {
             </div>
             {!ko && lines.length < def.maxItems ? (
                 <button type="button" className={`${smallBtn} mt-1.5 -ml-2.5`} disabled={ctx.disabled} onClick={() => ctx.set("en", [...path, lines.length], "")}>
-                    + Add line
+                    + Add {unit.toLowerCase()}
                 </button>
             ) : null}
             <Help id={`${id}-0`} def={def} error={error} />

@@ -24,7 +24,7 @@ function greeting() {
 const ROADMAP = [
     { phase: "2.1", title: "Sign-in, sessions, roles, audit trail", done: true },
     { phase: "2.2", title: "Media library + content moved to MongoDB", done: true },
-    { phase: "2.3", title: "Edit every page (English + Korean), drafts, history" },
+    { phase: "2.3", title: "Edit every page (English + Korean), drafts, history", done: true },
     { phase: "2.4", title: "Events, news, members, membership & contact inbox" },
     { phase: "2.5", title: "SEO, users, audit viewer, settings, security hardening" },
 ];

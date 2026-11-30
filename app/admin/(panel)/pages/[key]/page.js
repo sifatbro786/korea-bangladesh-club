@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ContentEditor from "@/components/admin/content/ContentEditor";
 import { Alert, Badge, PageHeader, buttonClass } from "@/components/admin/ui";
-import { getContentSchema } from "@/lib/content-schemas";
+import { getContentSchema, toForm } from "@/lib/content-schemas";
 import { requirePermission } from "@/lib/server/auth/dal";
 import { can } from "@/lib/server/auth/roles";
 import { getEditorState, listMediaOptions } from "@/lib/server/content-admin";
@@ -78,7 +78,7 @@ export default async function EditPage({ params }) {
 
             <ContentEditor
                 docKey={key}
-                initial={draft ?? published}
+                initial={toForm(schema, draft ?? published)}
                 rev={state.draftRev}
                 hasDraft={Boolean(draft)}
                 canEdit={can(user.role, "content.edit")}
