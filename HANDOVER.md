@@ -1,6 +1,6 @@
 # HANDOVER — KBBCC
 
-_Last updated: 2026-11-30 · **Phase 2.1 done** — MongoDB + admin auth (JWT access + rotating refresh, sessions, RBAC, rate limit, audit log), `/admin` console shell → next: **Phase 2.2 — media library + content migration to MongoDB** (new chat)_
+_Last updated: 2026-11-30 (rev 2: password ≥8, media on disk via `MEDIA_DIR`, no S3, Gmail SMTP, Vercel now → Hostinger KVM 1 later) · **Phase 2.1 done** — MongoDB + admin auth (JWT access + rotating refresh, sessions, RBAC, rate limit, audit log), `/admin` console shell → next: **Phase 2.2 — media library + content migration to MongoDB** (new chat)_
 
 ## Project snapshot
 - Next.js 16.4.6 (App Router, JS), React 19.3, Tailwind v4.3 (via `@tailwindcss/turbopack`), React Compiler on, `cacheComponents` + `partialPrefetching` on.
@@ -60,9 +60,13 @@ _Last updated: 2026-11-30 · **Phase 2.1 done** — MongoDB + admin auth (JWT ac
 
 ## Local setup (backend)
 1. `npm install` (adds mongoose, jose, bcryptjs, zod).
-2. In `.env`: `MONGODB_URI`, `AUTH_JWT_SECRET` (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (≥12 chars).
+2. In `.env`: `MONGODB_URI`, `AUTH_JWT_SECRET` (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (≥8 chars). Sifat's `.env` already has Atlas (`cluster0.rt9yqps`, db `kbbcc`), a real JWT secret, seed email, Gmail SMTP user (he sets `SMTP_PASS` himself — never read it).
 3. `npm run db:setup` → indexes + first super admin. Then clear `ADMIN_SEED_PASSWORD`.
-4. `npm run dev` → `/admin` → sign in → set a new password → dashboard.
+4. `npm run dev` → `/admin` → sign in → dashboard.
+
+## Hosting
+- **Now:** Vercel — https://korea-bangladesh-club.vercel.app (`SITE_URL` there). Every `.env` variable must also be added in Vercel → Project → Settings → Environment Variables (`.env` is not deployed). `TRUST_PROXY=true` on Vercel. MongoDB Atlas → Network Access must allow `0.0.0.0/0` (Vercel has no fixed IPs).
+- **Launch:** Hostinger VPS **KVM 1** with the real domain (Node + PM2 + nginx + Let's Encrypt). Media uploads only work properly there: Vercel's filesystem is ephemeral, so uploads on Vercel disappear — test the media library locally / on the VPS.
 - Testing `npm run build && npm start` over plain http on a LAN IP (not localhost): set `AUTH_COOKIE_SECURE=false`, otherwise the browser drops the Secure cookies.
 
 ## Phase plan
@@ -85,11 +89,12 @@ _Last updated: 2026-11-30 · **Phase 2.1 done** — MongoDB + admin auth (JWT ac
   - [ ] 24g Korean web font decision · [ ] Korean proofreading by a native speaker
 - **Phase 2 — Backend + admin dashboard** (Next.js + MongoDB; one sub-phase per chat)
   - [x] **2.1 Foundation + auth** (2026-11-30): env + Mongo connection · User/Session/AuditLog/RateLimit models · login (bcrypt) → 15-min JWT access cookie + rotating refresh token with reuse detection · RBAC (super_admin/admin/editor/viewer) · login rate limit per email + IP · proxy gate for `/admin` · `/admin` root layout (neutral light), login, dashboard shell, my account (change password, forced on first login), forbidden, error boundary · audit helper · `npm run db:setup`
-  - [ ] **2.2 Media library + content migration:** `Media` collection · upload (sharp → width/height/blurDataURL, webp, MIME sniff + size limit) · storage adapter (`MEDIA_STORAGE=local|s3`) + `/media/*` serving · seed script: `content/*.js` + `content/ko/*` → Mongo (`en` + `ko` per doc) · `lib/content.js` bodies → Mongo + `"use cache"` + `cacheTag` (static files stay as fallback) · media library UI (grid, upload, alt EN/KO, credit, focal point, usage, delete)
+  - [ ] **2.2 Media library + content migration:** `Media` collection · upload (sharp → width/height/blurDataURL, webp, MIME sniff + size limit) · files saved with Node `fs` to `MEDIA_DIR` on the server disk (outside `/public`; no S3 — Sifat 2026-11-30) + `/media/*` route handler serving them · seed script: `content/*.js` + `content/ko/*` → Mongo (`en` + `ko` per doc) · `lib/content.js` bodies → Mongo + `"use cache"` + `cacheTag` (static files stay as fallback) · media library UI (grid, upload, alt EN/KO, credit, focal point, usage, delete)
   - [ ] **2.3 Page content editors:** Home, About, Membership, Members page, Contact, Gallery, Legal, Navigation, Site settings — schema-driven editor, EN/KO tabs, media picker, draft → publish, version history + restore, `revalidateTag` on publish, audit with before/after
   - [ ] **2.4 Collections + inbox:** Events, News/Notices, Members directory CRUD (order, publish) · membership application + contact forms → Server Actions (zod, honeypot, rate limit, Mongo, SMTP email) · inbox (status, notes, CSV export)
   - [ ] **2.5 SEO, users, audit, settings, hardening:** SEO centre (per-page title/description/OG, noindex, redirects, sitemap) · user management (invite, role, disable, force reset, sessions list/revoke, admins can't touch super admins) · optional TOTP 2FA · audit log viewer (filters, diff) · settings (contact, social, SMTP test, maintenance) · dashboard stats · CSP/security headers · backup + deploy guide
 - **Phase 3 — E-commerce:** single-store B2B/B2C, managed by the club, connected to B&F's Kmarket.com.
+- **Phase 4 — Launch:** real content from the club, Korean proofreading, Hostinger KVM 1 setup (PM2, nginx, SSL, backups of Mongo + `MEDIA_DIR`), domain, Lighthouse re-run, Search Console.
 
 ## Decisions (locked)
 1. **Body font is Google Sans** (Sifat, 2026-11-17; was Jost, originally Plus Jakarta Sans — rejected as an AI default). Variable 400–700, so nothing below 400 in UI text.
@@ -207,13 +212,13 @@ _Last updated: 2026-11-30 · **Phase 2.1 done** — MongoDB + admin auth (JWT ac
     - **proxy.js** only checks the JWT signature (no DB). GET without a valid token → 307 to `/api/admin/auth/refresh?next=` → rotate → back, or → `/admin/login?next=`. Non-GET (Server Actions) pass through; `SessionKeepAlive` POSTs the refresh endpoint ~2 min before expiry while the tab is visible.
     - **DAL is the real check** (`lib/server/auth/dal.js`): JWT + session not revoked/expired + user active + tokenVersion match, on every page/action (memoised per request). Pages call `requireUser()` / `requirePermission()` themselves — never rely on the layout alone. Actions call `authorizeAction(permission)` and return an error state.
     - The login page (not the proxy) redirects signed-in users away, so a valid JWT of a revoked session can't loop.
-    - Passwords: bcryptjs cost 12, policy ≥12 chars, ≤72 bytes (bcrypt limit), not trivially repetitive. Unknown email → dummy hash compare (same timing), same message for every failure (no enumeration).
+    - Passwords: bcryptjs cost 12, policy **≥8 chars** (Sifat, 2026-11-30), ≤72 bytes (bcrypt limit), no composition rules. Unknown email → dummy hash compare (same timing), same message for every failure (no enumeration).
     - Rate limits (Mongo fixed window, shared across processes): login `AUTH_MAX_LOGIN_ATTEMPTS` (5) per email + 30 per IP per `AUTH_LOCKOUT_MINUTES` (15); password change 10 / 15 min / user. Client IP from `X-Forwarded-For` only when `TRUST_PROXY=true`.
     - `/admin` responses: `X-Robots-Tag: noindex`, `X-Frame-Options: DENY`, nosniff, `Referrer-Policy: same-origin`; robots.txt disallows `/admin` + `/api/`.
 57. **RBAC** (`lib/server/auth/roles.js`): super_admin (everything, incl. settings) · admin (content publish, media delete, inbox manage, SEO, users, audit) · editor (edit content, upload media, read inbox) · viewer (read only). New modules add a permission there, gate the page with `requirePermission` and the nav item with `permission`.
 58. **Audit log** is append-only (update hooks throw), actor is a snapshot, TTL `AUDIT_LOG_RETENTION_DAYS` (365) via `expireAt`. Write with `audit({ action, actor, target, meta, changes })` — never throws. Action names: `auth.login`, `auth.logout`, `user.password_change`, `user.create`, `security.refresh_reuse`; content modules use `<entity>.<verb>` and pass `changes: { before, after }`.
-59. **Indexes:** `autoIndex` is off in production; `npm run db:setup` syncs all indexes (incl. TTL) — run it after every deploy that adds a model. It also creates the first super admin from `ADMIN_SEED_*` (only if none exists) with `mustChangePassword: true`.
-60. **First-login flow:** a user with `mustChangePassword` is redirected to `/admin/account?setup=1` by `requireUser()` until they set a new password; changing it signs out every other device.
+59. **Indexes:** `autoIndex` is off in production; `npm run db:setup` syncs all indexes (incl. TTL) — run it after every deploy that adds a model. It also creates the first super admin from `ADMIN_SEED_*` (only if none exists), with NO forced password change (Sifat keeps his seed password; the club's own super admin takes over after handover).
+60. **Forced password change:** (used by admin resets/invites in 2.5, not by the seed) a user with `mustChangePassword` is redirected to `/admin/account?setup=1` by `requireUser()` until they set a new password; changing it signs out every other device.
 
 ## Open items (waiting on client/Sifat)
 - **Real member list for `/members`** — office bearers (with ranks), executive committee, directory by category, portraits, and each member's consent to be listed. Everything there now is dummy.
@@ -229,11 +234,12 @@ _Last updated: 2026-11-30 · **Phase 2.1 done** — MongoDB + admin auth (JWT ac
 
 ## Phase 2 — decisions/inputs still needed
 - MongoDB host (Atlas vs on the VPS) → just `MONGODB_URI`; code is the same.
-- Image storage for 2.2: VPS disk (`MEDIA_STORAGE=local`) vs S3/R2. Default plan: local disk outside `/public`, served by a route handler (nginx can take over later).
+- Image storage: DECIDED — VPS disk via Node `fs` at `MEDIA_DIR` (VPS: `/var/www/kbbcc/storage/media`, local: `./storage/media`), served by a route handler. **Multer is not used:** it is Express middleware and doesn't fit Next route handlers/Server Actions; `request.formData()` gives the same `File` objects natively.
 - Dependency approvals still to come: 2.2 `sharp` (already in node_modules via Next, would become direct) · 2.4 `nodemailer` · 2.5 TOTP lib (e.g. `otpauth`) if 2FA is wanted.
 - Who gets accounts and which role.
 - Secretariat email for form notifications (`MAIL_INBOX_TO`) + SMTP account.
-- Deployment target (STR VPS or client's Hostinger) and the domain → `SITE_URL`, `TRUST_PROXY=true` behind nginx.
+- Real domain for the VPS launch → `SITE_URL`.
+- **Homepage design addition** (Sifat will describe it): do it as a Phase 1.6 step BEFORE 2.2's content migration, so its content goes into MongoDB + the page editor from the start.
 
 ## Known caveats
 - Unknown event/news slugs (`/events/xyz`) stream the not-found UI with status 200 (Partial Prerender fallback) — pre-existing Next behaviour, not caused by i18n. Fine for now; revisit with Phase 2 data.

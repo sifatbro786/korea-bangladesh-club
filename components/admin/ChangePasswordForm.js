@@ -20,8 +20,8 @@ export default function ChangePasswordForm() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={12}
-                hint="At least 12 characters. A short sentence works well."
+                minLength={8}
+                hint="At least 8 characters."
                 error={errors.password}
             />
             <TextField label="Repeat new password" name="confirm" type="password" autoComplete="new-password" required error={errors.confirm} />

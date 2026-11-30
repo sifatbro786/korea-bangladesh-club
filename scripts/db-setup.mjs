@@ -4,7 +4,6 @@
  *
  * 1. Creates every index (unique keys + TTL clean-up) — production runs with autoIndex off.
  * 2. Creates the first super admin from ADMIN_SEED_* if no super admin exists yet.
- *    That account must change its password on first sign-in.
  *
  * Safe to run again: indexes are synced, an existing super admin is never touched.
  */
@@ -52,7 +51,6 @@ if (existing) {
         email,
         passwordHash: await hashPassword(password),
         role: "super_admin",
-        mustChangePassword: true,
     });
     const retentionDays = Number(env("AUDIT_LOG_RETENTION_DAYS", "365")) || 365;
     await AuditLog.create({
@@ -63,7 +61,7 @@ if (existing) {
         expireAt: new Date(Date.now() + retentionDays * 86_400_000),
     });
     console.log(`  ✓ super admin created · ${email}`);
-    console.log("    Sign in at /admin/login — you'll be asked to set a new password.");
+    console.log("    Sign in at /admin/login.");
     console.log("    Now remove ADMIN_SEED_PASSWORD from .env.");
 }
 
