@@ -1,8 +1,10 @@
 import { auditLabel } from "@/components/admin/audit-labels";
-import { Badge, PageHeader, Panel } from "@/components/admin/ui";
+import { Alert, Badge, PageHeader, Panel, buttonClass } from "@/components/admin/ui";
 import { listAudit } from "@/lib/server/audit";
 import { requirePermission } from "@/lib/server/auth/dal";
 import { ROLE_LABELS, can } from "@/lib/server/auth/roles";
+import { contentStatus } from "@/lib/server/content-store";
+import { refreshSiteAction } from "./actions";
 
 export const metadata = { title: "Dashboard" };
 
@@ -17,20 +19,27 @@ function greeting() {
 /** What's live and what's next — mirrors HANDOVER.md's Phase 2 plan. */
 const ROADMAP = [
     { phase: "2.1", title: "Sign-in, sessions, roles, audit trail", done: true },
-    { phase: "2.2", title: "Media library + content moved to MongoDB" },
+    { phase: "2.2", title: "Media library + content moved to MongoDB", done: true },
     { phase: "2.3", title: "Edit every page (English + Korean), drafts, history" },
     { phase: "2.4", title: "Events, news, members, membership & contact inbox" },
     { phase: "2.5", title: "SEO, users, audit viewer, settings, security hardening" },
 ];
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }) {
     const user = await requirePermission("dashboard.view");
     const seeAll = can(user.role, "audit.read");
-    const activity = await listAudit({ actorId: seeAll ? undefined : user.id, limit: 8 });
+    const [activity, status, sp] = await Promise.all([listAudit({ actorId: seeAll ? undefined : user.id, limit: 8 }), contentStatus(), searchParams]);
+    const seeded = Boolean(status.seededAt);
 
     return (
         <>
             <PageHeader title={`${greeting()}, ${user.name.split(/\s+/)[0]}.`} description="Here is what's happening in the console." />
+
+            {sp.refreshed ? (
+                <Alert tone="success" className="mb-6">
+                    Public site refreshed — pages re-read the database on their next visit.
+                </Alert>
+            ) : null}
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <Panel title="Recent activity" description={seeAll ? "Everyone, newest first" : "Your account, newest first"}>
@@ -63,6 +72,46 @@ export default async function DashboardPage() {
                 </Panel>
 
                 <div className="space-y-6">
+                    <Panel
+                        title="Website content"
+                        description={seeded ? `In MongoDB since ${dateTime.format(new Date(status.seededAt))}` : "Still served from the code files"}
+                    >
+                        <dl className="space-y-3 px-5 py-4 text-[14px]">
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink-3">Source</dt>
+                                <dd>{seeded ? <Badge tone="success">Database</Badge> : <Badge tone="warning">Static files</Badge>}</dd>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink-3">Pages & settings</dt>
+                                <dd className="tabular-nums text-ink">
+                                    {status.documents} / {status.expectedDocuments}
+                                </dd>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink-3">Events, posts, companies</dt>
+                                <dd className="tabular-nums text-ink">{status.entries}</dd>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink-3">Images</dt>
+                                <dd className="tabular-nums text-ink">
+                                    {status.media} <span className="text-ink-3">({status.uploads} uploaded)</span>
+                                </dd>
+                            </div>
+                        </dl>
+                        {!seeded ? (
+                            <p className="border-t border-line px-5 py-3 text-[13px] text-ink-3">
+                                Import once with <code className="rounded-sm bg-sunken px-1 py-0.5 text-ink-2">npm run db:seed-content</code>.
+                            </p>
+                        ) : null}
+                        {can(user.role, "content.publish") ? (
+                            <form action={refreshSiteAction} className="border-t border-line px-5 py-3">
+                                <button type="submit" className={buttonClass("secondary", "h-9 w-full")}>
+                                    Refresh public site
+                                </button>
+                            </form>
+                        ) : null}
+                    </Panel>
+
                     <Panel title="Your account">
                         <dl className="space-y-3 px-5 py-4 text-[14px]">
                             <div className="flex justify-between gap-4">

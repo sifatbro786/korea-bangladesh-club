@@ -2,7 +2,8 @@
 // Image fields hold media ids; lib/content.js resolves them.
 //
 // draft: true = PLACEHOLDER. Every person's name and portrait below is dummy data (Sifat, 2026-11-19).
-// Company names are the club's real member companies (Sifat, 2026-11-30) — who works where is still dummy.
+// Company names are the club's real member companies (Sifat, 2026-11-30) — who works where is still dummy,
+// except MD Shafiul Islam (Managing Director, STR Solutions Ltd) — real, with his own photo.
 // so the layout can be reviewed. Portraits are Unsplash stock photos, NOT the people named.
 // The club must supply the real committee + member list (and photos) before launch.
 //
@@ -53,7 +54,8 @@ export const members = {
         intro: "Elected by the general membership, the committee sets the calendar, reviews applications and represents the club to both governments.",
         items: [
             { name: "Lee Dong-hyun", org: "Chairman, Parkscene Group", country: "kr", image: "member-portrait-02" },
-            { name: "Ashraful Alam", org: "Director, STR Solutions Ltd", country: "bd", image: "member-portrait-09" },
+            // REAL (Sifat, 2026-11-30): name, title, company and portrait supplied by Sifat.
+            { name: "MD Shafiul Islam", org: "Managing Director, STR Solutions Ltd", country: "bd", image: "member-shafiul-islam" },
             { name: "Han Ji-soo", org: "Director, Reliance International Inc", country: "kr", image: "member-portrait-04" },
             { name: "Jung Hyun-woo", org: "Managing Director, Azrun Trading", country: "kr", image: "member-portrait-01" },
             { name: "Kang Mi-rae", org: "Trade Consultant", country: "kr", image: "member-portrait-05" },
@@ -95,7 +97,7 @@ export const members = {
                     { name: "nexoIT Solution", org: "Represented by Md. Rafiqul Islam", country: null, since: null },
                     { name: "Azrun Trading", org: "Represented by Jung Hyun-woo", country: null, since: null },
                     { name: "Brand Cart Ltd", org: "Represented by Tahmina Haque", country: null, since: null },
-                    { name: "STR Solutions Ltd", org: "Represented by Ashraful Alam", country: null, since: null },
+                    { name: "STR Solutions Ltd", org: "Represented by MD Shafiul Islam", country: null, since: null },
                     { name: "Korean Trade & Services Ltd", org: "Represented by Kim Jae-won", country: null, since: null },
                     { name: "Shah Sports", org: "Represented by Imtiaz Hossain", country: null, since: null },
                     { name: "BnF International Co. Ltd", org: "Represented by Park Seo-yeon", country: null, since: null },

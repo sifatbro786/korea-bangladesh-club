@@ -407,16 +407,18 @@ export const media = {
         source: "unsplash",
         credit: { name: "Ernest Flowers", url: "https://unsplash.com/@ernestflowerss" },
     },
-    "member-portrait-09": {
-        id: "member-portrait-09",
-        src: unsplashSrc("photo-1758336011136-343678e4fc05"),
-        alt: "An older man with glasses in a red kurta, smiling, in a bright room",
-        width: 1600,
-        height: 2000,
-        objectPosition: "center 35%",
-        grade: "soft",
-        source: "unsplash",
-        credit: { name: "litoon dev", url: "https://unsplash.com/@litoondev" },
+    "member-shafiul-islam": {
+        id: "member-shafiul-islam",
+        src: "/images/members/shafiul-islam.jpg",
+        alt: "Portrait of MD Shafiul Islam, Managing Director of STR Solutions Ltd, speaking into a microphone",
+        width: 384,
+        height: 461,
+        objectPosition: "center 18%",
+        grade: "none",
+        source: "club",
+        credit: null,
+        blurDataURL:
+            "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAwAgCdASoIAAoAA4BaJZQC7AYtBbL1CRowAAD+4pT8DtEy4eMRgZPHY2/BsBsaCo+MkuWGO7PMWspVokhsgBiFV761tFDP46NwUkmACAA=",
     },
     "member-portrait-10": {
         id: "member-portrait-10",

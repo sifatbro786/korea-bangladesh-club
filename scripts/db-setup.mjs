@@ -9,7 +9,7 @@
  */
 import mongoose from "mongoose";
 import { hashPassword, passwordSchema } from "../lib/server/auth/password.js";
-import { AuditLog, RateLimit, Session, User } from "../lib/server/models/index.js";
+import { AuditLog, ContentDocument, ContentEntry, Media, RateLimit, Session, User } from "../lib/server/models/index.js";
 
 const env = (key, fallback) => {
     const value = process.env[key]?.trim();
@@ -31,7 +31,7 @@ try {
 }
 console.log(`Connected to "${dbName}".`);
 
-for (const model of [User, Session, AuditLog, RateLimit]) {
+for (const model of [User, Session, AuditLog, RateLimit, Media, ContentDocument, ContentEntry]) {
     await model.syncIndexes();
     console.log(`  ✓ indexes · ${model.collection.collectionName}`);
 }

@@ -12,7 +12,7 @@ export const ADMIN_NAV = [
         items: [
             { href: "/admin/pages", label: "Pages", permission: "content.read", phase: "2.3" },
             { href: "/admin/navigation", label: "Navigation", permission: "content.read", phase: "2.3" },
-            { href: "/admin/media", label: "Media library", permission: "media.read", phase: "2.2" },
+            { href: "/admin/media", label: "Media library", permission: "media.read" },
             { href: "/admin/seo", label: "SEO", permission: "seo.manage", phase: "2.5" },
         ],
     },

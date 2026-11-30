@@ -5,6 +5,10 @@ const LABELS = {
     "user.password_change": { success: "Changed password", failure: "Failed password change" },
     "user.create": { success: "Created user" },
     "security.refresh_reuse": { failure: "Stolen-token alarm — session revoked" },
+    "media.upload": { success: "Uploaded an image", failure: "Image upload refused" },
+    "media.update": { success: "Edited image details" },
+    "media.delete": { success: "Deleted an image", failure: "Image delete refused" },
+    "content.refresh": { success: "Refreshed the public site" },
 };
 
 const REASONS = {
@@ -13,6 +17,7 @@ const REASONS = {
     bad_password: "wrong password",
     disabled: "account disabled",
     bad_current_password: "wrong current password",
+    in_use: "still used on the site",
 };
 
 export function auditLabel(entry) {

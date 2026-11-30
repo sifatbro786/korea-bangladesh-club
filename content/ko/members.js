@@ -35,7 +35,7 @@ export const membersKo = {
         intro: "정회원 총회에서 선출된 운영위원회는 행사 일정을 정하고, 가입 신청을 검토하며, 두 나라 정부에 클럽을 대표합니다.",
         items: [
             { name: "이동현", org: "Parkscene Group 회장" },
-            { org: "STR Solutions Ltd 이사" },
+            { org: "STR Solutions Ltd 대표이사" },
             { name: "한지수", org: "Reliance International Inc 이사" },
             { name: "정현우", org: "Azrun Trading 대표이사" },
             { name: "강미래", org: "무역 컨설턴트" },
@@ -73,7 +73,7 @@ export const membersKo = {
                     { org: "대표: Md. Rafiqul Islam" },
                     { org: "대표: 정현우" },
                     { org: "대표: Tahmina Haque" },
-                    { org: "대표: Ashraful Alam" },
+                    { org: "대표: MD Shafiul Islam" },
                     { org: "대표: 김재원" },
                     { org: "대표: Imtiaz Hossain" },
                     { org: "대표: 박서연" },

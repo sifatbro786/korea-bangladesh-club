@@ -16,7 +16,11 @@ const nextConfig = {
         qualities: [60, 75],
         // 31 days; local images are content-addressed by filename, admin uploads get new names.
         minimumCacheTTL: 2678400,
-        localPatterns: [{ pathname: "/images/**", search: "" }],
+        // /images = files in /public · /media = admin uploads (app/media/[name]/route.js, MEDIA_DIR)
+        localPatterns: [
+            { pathname: "/images/**", search: "" },
+            { pathname: "/media/**", search: "" },
+        ],
         remotePatterns: [
             // Exact query only — see lib/unsplash.config.mjs. `new URL(".../**")` would forbid any query.
             { protocol: "https", hostname: UNSPLASH_HOST, port: "", pathname: "/**", search: UNSPLASH_QUERY },

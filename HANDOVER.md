@@ -1,12 +1,12 @@
 # HANDOVER — KBBCC
 
-_Last updated: 2026-11-30 · **Phase 1.6 done** (homepage "Set the table" member companies + real companies on /members) · Phase 2.1 done (MongoDB + admin auth) → next: **Phase 2.2 — media library + content migration to MongoDB** (new chat)_
+_Last updated: 2026-11-30 · **Phase 2.2 done** (media library + content in MongoDB, static files as fallback) · MD Shafiul Islam (MD, STR Solutions Ltd) real on /members → next: **Phase 2.3 — page content editors** (new chat)_
 
 ## Project snapshot
 - Next.js 16.4.6 (App Router, JS), React 19.3, Tailwind v4.3 (via `@tailwindcss/turbopack`), React Compiler on, `cacheComponents` + `partialPrefetching` on.
 - Fonts: Hahmlet (display) + Google Sans (UI/body), self-hosted via `next/font/local` from `app/fonts/` (variable woff2, latin only, OFL licences beside them).
 - Design tokens: `app/globals.css` (`@theme`); docs in `DESIGN.md`.
-- Dependencies added: `lenis` 1.3.27, `gsap` 3.15.1, `mongoose` 9.13.1, `jose` 6.2.18, `bcryptjs` 3.0.3, `zod` 4.6.7 (all exact-pinned). Node >= 20.19 (`engines`).
+- Dependencies added: `lenis` 1.3.27, `gsap` 3.15.1, `mongoose` 9.13.1, `jose` 6.2.18, `bcryptjs` 3.0.3, `zod` 4.6.7, `sharp` 0.35.5 (all exact-pinned). Node >= 20.19 (`engines`).
 - Env: `.env.example` (committed) lists every variable for all Phase 2 sub-phases; `.env` is gitignored. Validated by `lib/server/env.js` (zod).
 
 ## Folder map
@@ -58,16 +58,29 @@ _Last updated: 2026-11-30 · **Phase 1.6 done** (homepage "Set the table" member
   - `lib/server/` — `env.js`, `db.js` (connection singleton), `models/` (User, Session, AuditLog, RateLimit — plain ESM, no `@/` alias, so scripts can import them), `audit.js` (`audit()`, `listAudit()`), `rate-limit.js`, `request-meta.js`
   - `lib/server/auth/` — `jwt.js`, `cookies.js`, `paths.js`, `gate.js` (used by proxy, no DB), `password.js`, `roles.js` (RBAC, pure), `session.js` (create/rotate/revoke), `dal.js` (`getCurrentUser`, `requireUser`, `requirePermission`, `authorizeAction`)
   - `scripts/db-setup.mjs` → `npm run db:setup` (indexes + first super admin)
+- **Content + media (Phase 2.2):**
+  - `content/sources.js` — static files grouped as Mongo stores them (`STATIC_DOCUMENTS`, `STATIC_ENTRIES`, `STATIC_MEDIA`, admin labels). Used ONLY by the content store (fallback) and the seed script.
+  - `lib/server/content-store.js` — `loadDocument(key)`, `loadEntries(kind)`, `loadMediaMap()` (`"use cache"` + `cacheTag`), `CONTENT_TAG`, `ALL_CONTENT_TAGS`, uncached `readAllContent()` / `contentStatus()` for the admin. `lib/content.js` keeps every getter + shape; only the bodies call the store.
+  - `lib/server/models/Media.js` (`Media`, `MEDIA_GRADES`, `MEDIA_SOURCES`, `MEDIA_KEY_PATTERN`) · `lib/server/models/Content.js` (`ContentDocument` singletons, `ContentEntry` collections: events/posts/companies)
+  - `lib/server/media/` — `process.js` (magic-byte sniff, sharp → WebP + blur, key from file name), `storage.js` (`MEDIA_DIR` fs: atomic save, delete, name guard), `library.js` (list/get/create/update/delete), `usage.js` (`buildMediaUsageIndex()` — where each media id is referenced)
+  - `app/api/admin/media/route.js` — POST upload (one file per request) · `app/media/[name]/route.js` — serves `MEDIA_DIR` files
+  - `app/admin/(panel)/media/` — `page.js` (uploader, search/filter grid, usage badges, paging), `[key]/page.js` (focal point + crop previews, alt EN/KO, grade, credit, usage list, delete), `actions.js` (`updateMediaAction`, `deleteMediaAction`) · `components/admin/media/` (`MediaUploader`, `MediaEditForm`, `DeleteMediaForm`, `labels.js`)
+  - `scripts/content-seed.mjs` → `npm run db:seed-content` (`--dry-run`, `--force`) · `scripts/lib/alias-hooks.mjs` (lets Node import `/content` files: `@/` alias + extension-less imports)
+  - `public/images/members/shafiul-islam.jpg` — MD Shafiul Islam's portrait (Sifat, 2026-11-30)
 
 ## Local setup (backend)
 1. `npm install` (adds mongoose, jose, bcryptjs, zod).
 2. In `.env`: `MONGODB_URI`, `AUTH_JWT_SECRET` (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (≥8 chars). Sifat's `.env` already has Atlas (`cluster0.rt9yqps`, db `kbbcc`), a real JWT secret, seed email, Gmail SMTP user (he sets `SMTP_PASS` himself — never read it).
-3. `npm run db:setup` → indexes + first super admin. Then clear `ADMIN_SEED_PASSWORD`.
-4. `npm run dev` → `/admin` → sign in → dashboard.
+3. `npm run db:setup` → indexes (incl. Media/ContentDocument/ContentEntry) + first super admin. Then clear `ADMIN_SEED_PASSWORD`.
+4. `npm run db:seed-content` → imports `/content` (+ Korean) and the 47 media records into Mongo. Safe to re-run (only adds what's missing); `-- --dry-run` to preview, `-- --force` to overwrite with the files (uploads never touched).
+5. `npm run dev` → `/admin` → sign in → dashboard shows "Website content: Database". On an already-running server press **Refresh public site** after seeding.
+6. `/admin/media` → upload, edit alt/focal point, check "Where it's used". Files land in `./storage/media` (gitignored).
 
 ## Hosting
 - **Now:** Vercel — https://korea-bangladesh-club.vercel.app (`SITE_URL` there). Every `.env` variable must also be added in Vercel → Project → Settings → Environment Variables (`.env` is not deployed). `TRUST_PROXY=true` on Vercel. MongoDB Atlas → Network Access must allow `0.0.0.0/0` (Vercel has no fixed IPs).
 - **Launch:** Hostinger VPS **KVM 1** with the real domain (Node + PM2 + nginx + Let's Encrypt). Media uploads only work properly there: Vercel's filesystem is ephemeral, so uploads on Vercel disappear — test the media library locally / on the VPS.
+- **VPS media:** `MEDIA_DIR=/var/www/kbbcc/storage/media` (owned by the Node user, outside the app folder so deploys never wipe it; back it up with Mongo). nginx: `client_max_body_size 12m;` (uploads). Optional speed-up: `location /media/ { alias /var/www/kbbcc/storage/media/; add_header Cache-Control "public, max-age=31536000, immutable"; add_header X-Content-Type-Options nosniff; }` — otherwise the Next route serves them.
+- **Deploy order with content:** `npm run db:setup` → `npm run db:seed-content` (first time) → `npm run build` → start. A build with a reachable, seeded DB bakes Mongo content into the static shells.
 - Testing `npm run build && npm start` over plain http on a LAN IP (not localhost): set `AUTH_COOKIE_SECURE=false`, otherwise the browser drops the Secure cookies.
 
 ## Phase plan
@@ -93,7 +106,7 @@ _Last updated: 2026-11-30 · **Phase 1.6 done** (homepage "Set the table" member
   - [x] 26 `/members`: every office bearer / committee / directory entry shows one of the real companies next to the designation; directory "Corporate members" = the 10 companies (EN + KO)
 - **Phase 2 — Backend + admin dashboard** (Next.js + MongoDB; one sub-phase per chat)
   - [x] **2.1 Foundation + auth** (2026-11-30): env + Mongo connection · User/Session/AuditLog/RateLimit models · login (bcrypt) → 15-min JWT access cookie + rotating refresh token with reuse detection · RBAC (super_admin/admin/editor/viewer) · login rate limit per email + IP · proxy gate for `/admin` · `/admin` root layout (neutral light), login, dashboard shell, my account (change password, forced on first login), forbidden, error boundary · audit helper · `npm run db:setup`
-  - [ ] **2.2 Media library + content migration:** `Media` collection · upload (sharp → width/height/blurDataURL, webp, MIME sniff + size limit) · files saved with Node `fs` to `MEDIA_DIR` on the server disk (outside `/public`; no S3 — Sifat 2026-11-30) + `/media/*` route handler serving them · seed script: `content/*.js` + `content/ko/*` → Mongo (`en` + `ko` per doc) · `lib/content.js` bodies → Mongo + `"use cache"` + `cacheTag` (static files stay as fallback) · media library UI (grid, upload, alt EN/KO, credit, focal point, usage, delete)
+  - [x] **2.2 Media library + content migration** (2026-11-30): `Media`, `ContentDocument`, `ContentEntry` models · upload route (magic-byte sniff, 40 MP limit, EXIF rotate + strip, ≤2560px WebP, 8px blur, sha256 dedupe, rate limit, same-origin, audit) · files via Node `fs` in `MEDIA_DIR` + `/media/[name]` route (immutable cache, ETag/304, nosniff, CSP sandbox) · `npm run db:seed-content` · `lib/content.js` → content store (`"use cache"` + tags, static fallback) · media library UI (grid, search/filter, drag-drop multi upload with progress, alt EN/KO, grade, credit, focal point + crop previews, usage, guarded delete) · dashboard "Website content" panel + "Refresh public site" · `sharp` 0.35.5 direct dependency (Sifat approved)
   - [ ] **2.3 Page content editors:** Home, About, Membership, Members page, Contact, Gallery, Legal, Navigation, Site settings — schema-driven editor, EN/KO tabs, media picker, draft → publish, version history + restore, `revalidateTag` on publish, audit with before/after
   - [ ] **2.4 Collections + inbox:** Events, News/Notices, Members directory CRUD (order, publish) · membership application + contact forms → Server Actions (zod, honeypot, rate limit, Mongo, SMTP email) · inbox (status, notes, CSV export)
   - [ ] **2.5 SEO, users, audit, settings, hardening:** SEO centre (per-page title/description/OG, noindex, redirects, sitemap) · user management (invite, role, disable, force reset, sessions list/revoke, admins can't touch super admins) · optional TOTP 2FA · audit log viewer (filters, diff) · settings (contact, social, SMTP test, maintenance) · dashboard stats · CSP/security headers · backup + deploy guide
@@ -235,6 +248,18 @@ _Last updated: 2026-11-30 · **Phase 1.6 done** (homepage "Set the table" member
 62. **Members page companies:** the people are still dummy; only the companies are real. Who works where is invented for layout — the club's real list replaces it. Corporate directory entries (10) have `country: null`, `since: null` (no invented facts about real companies beyond the dummy representative).
 63. Unsplash portraits on `/members` sometimes render as broken (alt text) on the **first** load in `next dev` on Sifat's network: the image optimizer's first fetch from Unsplash times out; a reload shows them (verified: every URL returns 200 on retry). Not a code issue; goes away when photos are self-hosted/uploaded in 2.2.
 
+64. **Content storage model (Phase 2.2):**
+    - Singletons (`site`, `navigation`, `home`, `about`, `membership`, `members`, `contact`, `gallery`, `legal`, `eventCategories`, `postTypes`) → `ContentDocument { key, en, ko, version, updatedBy }`. `en` = full English doc (same shape as the file); `ko` = partial overrides merged by index (taxonomies: key → label map).
+    - Collections (`events`, `posts`, `companies`) → `ContentEntry { kind, key (slug), order, published, en, ko }`, unique `(kind, key)`. Korean overrides live on the item, so reordering is safe.
+    - Media → `Media { key (= the id content references), src, alt: { en, ko }, width, height, objectPosition, grade, source, credit, blurDataURL, file }`. The site still sees the old `Media` shape (`getMedia(id, locale)`).
+    - `_meta` ContentDocument = seed marker: after it exists an empty collection stays empty (no fallback to files).
+65. **Static fallback rules** (`content-store.js`): no `MONGODB_URI` / bad env / DB down → files, cached `minutes` (self-heals); DB up but doc not seeded → files, cached `hours`; from DB → cached `max`, refreshed only by tags. After a DB failure Mongo is skipped for 30 s (no 8 s wait per loader). Media: static records are the base, DB records override by key (a never-imported id still resolves).
+66. **Cache tags:** `content:<key>`, `entries:<kind>`, `media`. Editors must `updateTag()` (Server Actions) the exact tag they changed; "Refresh public site" (content.publish) expires all of them. Route handlers can only `revalidateTag(tag, "max")`.
+67. **Uploads:** route handler (not a Server Action: 1 MB body cap, no progress). One file per request; browser uploads sequentially with XHR progress; on 401 it refreshes the session once and retries. Server never trusts MIME/extension — magic bytes + sharp decode decide. SVG is refused on purpose (script risk). Shortest side ≥ 200px. Same file twice → existing record returned. Keys/file names are generated (`<slug>-<6 random>`), never the uploader's name. `MEDIA_MAX_UPLOAD_MB` max 10 (proxy body buffer).
+68. **Media edit/delete:** edit = `media.upload` (writers); delete = `media.delete` (admin+), refused while `buildMediaUsageIndex()` finds any reference (EN or KO, pages/events/posts/companies) — replace it first. Deleting an upload removes its file. Audit: `media.upload` / `media.update` (before/after) / `media.delete` / `content.refresh`.
+69. **Focal point** = `objectPosition` ("x% y%"), set by clicking/arrow keys on the image; previews show 16:9, 4:3, 4:5, 1:1 crops. Grade stays CSS (decision 7).
+70. **MD Shafiul Islam** (Sifat, 2026-11-30) — real: Managing Director, STR Solutions Ltd. Replaces dummy "Ashraful Alam" in the executive committee (with his own photo, `member-shafiul-islam`, grade none — cut-out on light background) and as STR's representative in the corporate directory (EN + KO "STR Solutions Ltd 대표이사"). Stock portrait `member-portrait-09` deleted so it is no longer credited.
+
 ## Open items (waiting on client/Sifat)
 - **Real member list for `/members`** — office bearers (with ranks), executive committee, directory by category, portraits, and each member's consent to be listed. Everything there now is dummy.
 - **Korean (KO) copy is fully drafted** (Claude): a native Korean speaker (club member) must proofread `content/ko/*` and `lib/i18n/dictionaries/ko.js` before launch. Legal pages also need the club's legal adviser.
@@ -251,17 +276,19 @@ _Last updated: 2026-11-30 · **Phase 1.6 done** (homepage "Set the table" member
 ## Phase 2 — decisions/inputs still needed
 - MongoDB host (Atlas vs on the VPS) → just `MONGODB_URI`; code is the same.
 - Image storage: DECIDED — VPS disk via Node `fs` at `MEDIA_DIR` (VPS: `/var/www/kbbcc/storage/media`, local: `./storage/media`), served by a route handler. **Multer is not used:** it is Express middleware and doesn't fit Next route handlers/Server Actions; `request.formData()` gives the same `File` objects natively.
-- Dependency approvals still to come: 2.2 `sharp` (already in node_modules via Next, would become direct) · 2.4 `nodemailer` · 2.5 TOTP lib (e.g. `otpauth`) if 2FA is wanted.
+- Dependency approvals still to come: 2.4 `nodemailer` · 2.5 TOTP lib (e.g. `otpauth`) if 2FA is wanted. (`sharp` approved + added in 2.2.)
 - Who gets accounts and which role.
 - Secretariat email for form notifications (`MAIL_INBOX_TO`) + SMTP account.
 - Real domain for the VPS launch → `SITE_URL`.
-- 2.2 migration must include `content/companies.js` as a `companies` collection (logo upload + order + url in 2.4's CRUD).
+- Companies are migrated (`ContentEntry` kind `companies`); logo upload + order + url editing comes with 2.4's CRUD.
+- 2.3 editors: validate `en`/`ko` per key with zod before saving, bump `version`, keep history, `updateTag(content:<key>)`. Media picker = `listMedia()` + the library grid.
 
 ## Known caveats
 - Unknown event/news slugs (`/events/xyz`) stream the not-found UI with status 200 (Partial Prerender fallback) — pre-existing Next behaviour, not caused by i18n. Fine for now; revisit with Phase 2 data.
 - `.next/kbbcc-src.tgz` is a throwaway source snapshot used for browser testing; it is inside the gitignored build folder and disappears on the next `next build`/clean.
 - Lockfile was edited surgically to add only gsap + lenis (a Linux npm 10 would drop the `libc` fields your Windows npm writes). Run `npm install` once on Windows to confirm it is a no-op.
 - `node_modules` was installed on Windows; build/lint must be run on Sifat's machine (`npm run build`, `npm run lint`).
+- **Phase 2.2 was also verified without a live MongoDB** (none reachable from the sandbox): build + lint clean; site renders from the static fallback with an unreachable `MONGODB_URI`; `/members` + `/ko/members` show MD Shafiul Islam; sharp pipeline unit-checked (EXIF rotate 4000×3000 → 1920×2560, metadata stripped, PNG alpha, SVG/HTML-as-JPG/tiny/truncated/81 MP bomb all refused with clear messages); file-name guard (traversal, other extensions, upper case refused); `/media` route 200 / 404 / 304 + headers; image optimizer serves `/media/*`; upload API 403 cross-site, 401 signed-out. **On Sifat's machine with Atlas:** `db:setup` → `db:seed-content` → dashboard shows Database → upload a JPEG → edit alt/focal point → check the site updates → try deleting a used image (refused) and an unused upload (file removed from `storage/media`).
 - **Phase 2.1 was verified without a live MongoDB** (no Mongo binary reachable from the sandbox): build + lint clean, unit checks (JWT sign/verify/tamper, open-redirect guard, password policy, RBAC, env parsing) and HTTP checks with `next start` (gate redirect chain, refresh 401/403, cookie clearing, login page, noindex, site routes unchanged). The sign-in → dashboard → change password → sign out flow must be tested on Sifat's machine with a real DB (steps in the 2.1 report).
 - Lockfile for the 2.1 deps was regenerated with **npm 11** `--package-lock-only` (keeps the `libc` fields; diff = additions only). `npm install` on Windows should be a no-op apart from installing the new packages.
 - `scripts/*.mjs` import the `.js` models through Node's ESM syntax detection (package has no `"type": "module"`); Node prints a one-line "Reparsing as ES module" warning — harmless.

@@ -18,7 +18,7 @@ export const viewport = { themeColor: "#f5f5f2" };
 export default function AdminRootLayout({ children }) {
     return (
         <html lang="en" className={fontVariables}>
-            <body className="min-h-dvh">
+            <body className="min-h-dvh" suppressHydrationWarning>
                 <Suspense fallback={null}>{children}</Suspense>
             </body>
         </html>

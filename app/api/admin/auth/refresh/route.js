@@ -3,7 +3,7 @@ import { audit } from "@/lib/server/audit";
 import { authCookies, clearAuthCookies, setAuthCookies } from "@/lib/server/auth/cookies";
 import { ADMIN_HOME, ADMIN_LOGIN, safeAdminPath } from "@/lib/server/auth/paths";
 import { rotateSession } from "@/lib/server/auth/session";
-import { metaFromHeaders } from "@/lib/server/request-meta";
+import { isSameOrigin, metaFromHeaders } from "@/lib/server/request-meta";
 
 /**
  * Refresh-token rotation.
@@ -48,20 +48,8 @@ export async function GET(request) {
     return response;
 }
 
-/** Same-origin check for the POST (cookies are SameSite=Lax, this is defence in depth). */
-function isSameOrigin(request) {
-    const origin = request.headers.get("origin");
-    if (!origin) return false;
-    try {
-        const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-        return new URL(origin).host === host;
-    } catch {
-        return false;
-    }
-}
-
 export async function POST(request) {
-    if (!isSameOrigin(request)) {
+    if (!isSameOrigin(request.headers)) {
         return NextResponse.json({ error: "forbidden" }, { status: 403, headers: NO_STORE });
     }
     const result = await refresh(request);
