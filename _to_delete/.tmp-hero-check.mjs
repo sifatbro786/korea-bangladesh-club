@@ -1,0 +1,17 @@
+import { CONTENT_SCHEMAS } from "@/lib/content-schemas/index.js";
+import { validateContent } from "@/lib/server/content-validation.js";
+import { STATIC_DOCUMENTS, STATIC_MEDIA } from "@/content/sources.js";
+const schema = CONTENT_SCHEMAS.home;
+const all = new Set(Object.keys(STATIC_MEDIA));
+const exists = async (ids) => new Set(ids.filter((i) => all.has(i)));
+const doc = STATIC_DOCUMENTS.home;
+let r = await validateContent(schema, { en: doc.en, ko: doc.ko }, exists);
+console.log("roundtrip ok:", r.ok, r.ok ? "" : r.fieldErrors);
+if (r.ok) console.log(JSON.stringify(r.en.hero) === JSON.stringify(doc.en.hero) ? "EN hero identical" : ["EN diff", r.en.hero]);
+if (r.ok) console.log(JSON.stringify(r.ko.hero));
+const bad = structuredClone(doc.en); bad.hero.interval = 2; bad.hero.slides = [bad.hero.slides[0]]; bad.hero.slides[0].image = "nope";
+r = await validateContent(schema, { en: bad, ko: null }, exists);
+console.log("bad:", r.fieldErrors);
+const koBad = structuredClone(doc.ko); koBad.hero.interval = 7;
+r = await validateContent(schema, { en: doc.en, ko: koBad }, exists);
+console.log("ko interval:", r.ok, r.fieldErrors);
