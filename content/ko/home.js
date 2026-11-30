@@ -77,6 +77,18 @@ export const homeKo = {
         link: { label: "운영위원회 소개" },
     },
 
+    companies: {
+        label: "회원사",
+        title: "우리 테이블에 함께하는 회원사.",
+        body: "모든 회원은 각자의 비즈니스와 함께합니다. 회원들이 이끌고 대표하는 기업들 — KBBCC의 자리가 열어 주는 네트워크입니다.",
+        link: { label: "회원 보기" },
+        cta: {
+            label: "기업 회원",
+            title: "귀사의 자리도 준비되어 있습니다.",
+            link: { label: "가입 신청" },
+        },
+    },
+
     moments: {
         label: "순간들",
         title: "기억에 남는 저녁들.",

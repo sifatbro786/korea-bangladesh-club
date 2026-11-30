@@ -1,6 +1,6 @@
 # HANDOVER — KBBCC
 
-_Last updated: 2026-11-30 (rev 2: password ≥8, media on disk via `MEDIA_DIR`, no S3, Gmail SMTP, Vercel now → Hostinger KVM 1 later) · **Phase 2.1 done** — MongoDB + admin auth (JWT access + rotating refresh, sessions, RBAC, rate limit, audit log), `/admin` console shell → next: **Phase 2.2 — media library + content migration to MongoDB** (new chat)_
+_Last updated: 2026-11-30 · **Phase 1.6 done** (homepage Member companies board + real companies on /members) · Phase 2.1 done (MongoDB + admin auth) → next: **Phase 2.2 — media library + content migration to MongoDB** (new chat)_
 
 ## Project snapshot
 - Next.js 16.4.6 (App Router, JS), React 19.3, Tailwind v4.3 (via `@tailwindcss/turbopack`), React Compiler on, `cacheComponents` + `partialPrefetching` on.
@@ -17,7 +17,8 @@ _Last updated: 2026-11-30 (rev 2: password ≥8, media on disk via `MEDIA_DIR`, 
 - `content/ko/` — Korean overrides per content document (`index.js` registry), merged over English by index/key
 - `app/[locale]/(site)/` — public site route group (all routes below moved under `app/[locale]/` on 2026-11-19; paths in this list are relative to it): `layout.js` (skip link, Header, `<main>`, Footer), `page.js` (homepage). Phase 2 admin gets its own group.
 - `components/layout/` — `Header.js` (server) + `HeaderClient.js` (scroll state, hide-on-scroll, mobile menu dialog), `Footer.js` (marquee, columns, cached year)
-- `components/home/` — one file per homepage section: Hero (+HeroIntro), Intro, Pillars, Clubhouse, Events, Membership, Leadership, Moments (+MomentsTrack), Visit
+- `components/home/` — one file per homepage section: Hero (+HeroIntro), Intro, Pillars, Clubhouse, Events, Membership, Leadership, Companies, Moments (+MomentsTrack), Visit
+- `content/companies.js` — member companies (real list, `key`, `name`, `logo` media id|null, `url`|null) → `getCompanies()` in `lib/content.js`; section copy in `content/home.js` → `companies` (+ `content/ko/home.js`). `components/motion/RuledBoard.js` — grid hairlines draw in a diagonal wave, then entries rise from masks
 - `components/ui/` — `SectionLabel`, `Ornament`, `Arrow`, `ArrowLink` (the only CTA style; no pill buttons)
 - `components/motion/` — `Parallax`, `SplitHeading` (line-mask heading reveal, SplitText), `ScrubText` (word-by-word scroll fill), `StackPanels` (sticky stacked panels + depth), `Shutters` (hanji lattice shutters open on scroll), `Marquee` (scroll-velocity marquee), `DrawLine` (scroll-drawn hairline). All lazy GSAP, all static under reduced motion.
 - `components/ui/Select.js` — themed, accessible select (combobox + listbox, keyboard, typeahead, hidden input for FormData); `components/ui/LineArt.js` — ring / lattice hairline ornaments
@@ -87,6 +88,9 @@ _Last updated: 2026-11-30 (rev 2: password ≥8, media on disk via `MEDIA_DIR`, 
   - [x] 24a i18n foundation (Option A, no dependency — Sifat 2026-11-19): `app/[locale]` root, `proxy.js`, EN/KO switch in header + mobile menu, `LocaleLink`, localized content layer, hreflang + sitemap alternates, global 404, Korean nav labels + header UI strings
   - [x] 24b–f Whole site in Korean (Sifat: only the nav changed after 24a): every page's copy, events + news collections, UI strings (forms, validation errors, filters, footer, loader, 404, aria labels), page `<title>`/description, image alt text, dates via `Intl`. Checked by a script that walks every `/ko` page's visible text + aria labels: only brand names, addresses and photographer names stay in Latin script.
   - [ ] 24g Korean web font decision · [ ] Korean proofreading by a native speaker
+- **Phase 1.6 — Member companies (Sifat, 2026-11-30)**
+  - [x] 25 Homepage "Member companies" section (after Leadership, before Moments): ivory register board, 11 real companies + a closing "Corporate membership → Apply to join" cell; ruled-lattice draw-in animation (`RuledBoard`)
+  - [x] 26 `/members`: every office bearer / committee / directory entry now shows one of the 11 real companies next to the designation; directory "Corporate members" = the 11 companies (EN + KO)
 - **Phase 2 — Backend + admin dashboard** (Next.js + MongoDB; one sub-phase per chat)
   - [x] **2.1 Foundation + auth** (2026-11-30): env + Mongo connection · User/Session/AuditLog/RateLimit models · login (bcrypt) → 15-min JWT access cookie + rotating refresh token with reuse detection · RBAC (super_admin/admin/editor/viewer) · login rate limit per email + IP · proxy gate for `/admin` · `/admin` root layout (neutral light), login, dashboard shell, my account (change password, forced on first login), forbidden, error boundary · audit helper · `npm run db:setup`
   - [ ] **2.2 Media library + content migration:** `Media` collection · upload (sharp → width/height/blurDataURL, webp, MIME sniff + size limit) · files saved with Node `fs` to `MEDIA_DIR` on the server disk (outside `/public`; no S3 — Sifat 2026-11-30) + `/media/*` route handler serving them · seed script: `content/*.js` + `content/ko/*` → Mongo (`en` + `ko` per doc) · `lib/content.js` bodies → Mongo + `"use cache"` + `cacheTag` (static files stay as fallback) · media library UI (grid, upload, alt EN/KO, credit, focal point, usage, delete)
@@ -220,11 +224,22 @@ _Last updated: 2026-11-30 (rev 2: password ≥8, media on disk via `MEDIA_DIR`, 
 59. **Indexes:** `autoIndex` is off in production; `npm run db:setup` syncs all indexes (incl. TTL) — run it after every deploy that adds a model. It also creates the first super admin from `ADMIN_SEED_*` (only if none exists), with NO forced password change (Sifat keeps his seed password; the club's own super admin takes over after handover).
 60. **Forced password change:** (used by admin resets/invites in 2.5, not by the seed) a user with `mustChangePassword` is redirected to `/admin/account?setup=1` by `requireUser()` until they set a new password; changing it signs out every other device.
 
+61. **Member companies board (Phase 1.6):**
+    - Ivory section (3rd ivory on the homepage: Intro · Companies · Visit, never adjacent) — logos are usually made for light backgrounds.
+    - 11 companies + 1 "open seat" cell = 12, so the grid closes at 1 / 2 (sm) / 3 (lg) / 4 (xl) columns. Adding/removing a company → keep the total + 1 a multiple of 12, or accept an open row.
+    - No logos yet: names are set as Hahmlet wordmarks (1.75rem, never below the 28px display rule). When a company sends its logo: add a media record (`grade: "none"`) and set `logo` in `content/companies.js`; the cell then shows the logo in greyscale (colour on hover) with the name small below. Never draw or guess a logo.
+    - Only STR Solutions has a `url` (strsltd.com, cell is a link). Add other URLs only when verified.
+    - Animation: `RuledBoard` (GSAP timeline, once, start "top 78%"): `[data-rule]` hairlines scale in with `stagger: { grid: "auto", from: "start" }`, then `[data-cell-name]` rise from masks, `[data-cell-fade]` fade. Reduced motion / no JS → everything drawn. Hover: warm surface fill, lozenge in the corner, name slides 6px. Rules are `z-10 pointer-events-none` so hover fills never cover them.
+    - Company names stay English on /ko (brands).
+62. **Members page companies:** the people are still dummy; only the companies are real. Who works where is invented for layout — the club's real list replaces it. Corporate directory entries have `country: null`, `since: null` (no invented facts about real companies beyond the dummy representative).
+63. Unsplash portraits on `/members` sometimes render as broken (alt text) on the **first** load in `next dev` on Sifat's network: the image optimizer's first fetch from Unsplash times out; a reload shows them (verified: every URL returns 200 on retry). Not a code issue; goes away when photos are self-hosted/uploaded in 2.2.
+
 ## Open items (waiting on client/Sifat)
 - **Real member list for `/members`** — office bearers (with ranks), executive committee, directory by category, portraits, and each member's consent to be listed. Everything there now is dummy.
 - **Korean (KO) copy is fully drafted** (Claude): a native Korean speaker (club member) must proofread `content/ko/*` and `lib/i18n/dictionaries/ko.js` before launch. Legal pages also need the club's legal adviser.
 - **Korean web font (step 24g):** Hahmlet ships Hangul but the full file is large (MBs); options: subset Hahmlet to the Hangul actually used, or Pretendard / Noto Sans KR for body. Until then Korean uses OS fonts.
 - Logo as SVG or high-res transparent PNG.
+- **Member company logos** (SVG/PNG, ideally dark-on-transparent) + website URLs for the 11 companies; exact brand spelling (e.g. "nexoIT Solution" casing).
 - President's real message for the homepage quote, his company/title and Hangul name spelling (name + portrait confirmed: Chongwan Park). Rest of the committee list still needed.
 - Original high-res photos (not WhatsApp-compressed), especially the club space at Rupayan Millennium Square.
 - Club phone, email and social links (`content/site.js` has them as `null`).
@@ -239,7 +254,7 @@ _Last updated: 2026-11-30 (rev 2: password ≥8, media on disk via `MEDIA_DIR`, 
 - Who gets accounts and which role.
 - Secretariat email for form notifications (`MAIL_INBOX_TO`) + SMTP account.
 - Real domain for the VPS launch → `SITE_URL`.
-- **Homepage design addition** (Sifat will describe it): do it as a Phase 1.6 step BEFORE 2.2's content migration, so its content goes into MongoDB + the page editor from the start.
+- 2.2 migration must include `content/companies.js` as a `companies` collection (logo upload + order + url in 2.4's CRUD).
 
 ## Known caveats
 - Unknown event/news slugs (`/events/xyz`) stream the not-found UI with status 200 (Partial Prerender fallback) — pre-existing Next behaviour, not caused by i18n. Fine for now; revisit with Phase 2 data.

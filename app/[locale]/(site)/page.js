@@ -1,4 +1,5 @@
 import Clubhouse from "@/components/home/Clubhouse";
+import Companies from "@/components/home/Companies";
 import Events from "@/components/home/Events";
 import Hero from "@/components/home/Hero";
 import Intro from "@/components/home/Intro";
@@ -8,7 +9,7 @@ import Moments from "@/components/home/Moments";
 import Pillars from "@/components/home/Pillars";
 import Visit from "@/components/home/Visit";
 import JsonLd from "@/components/seo/JsonLd";
-import { getEvents, getHomePage, getSiteSettings } from "@/lib/content";
+import { getCompanies, getEvents, getHomePage, getSiteSettings } from "@/lib/content";
 import { absoluteUrl } from "@/lib/seo";
 import { localeAlternates } from "@/lib/i18n/server";
 
@@ -17,11 +18,12 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage() {
-    const [page, site, upcoming, past] = await Promise.all([
+    const [page, site, upcoming, past, companies] = await Promise.all([
         getHomePage(),
         getSiteSettings(),
         getEvents({ status: "upcoming" }),
         getEvents({ status: "past" }),
+        getCompanies(),
     ]);
 
     const { address } = site;
@@ -54,6 +56,7 @@ export default async function HomePage() {
             <Events data={page.events} upcoming={upcoming} past={past} />
             <Membership data={page.membership} />
             <Leadership data={page.leadership} />
+            <Companies data={page.companies} companies={companies} />
             <Moments data={page.moments} />
             <Visit data={page.visit} site={site} />
         </>

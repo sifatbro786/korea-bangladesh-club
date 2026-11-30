@@ -107,6 +107,20 @@ export const home = {
         link: { label: "Meet the committee", href: "/about#committee" },
     },
 
+    // The company list itself lives in content/companies.js (real, from Sifat 2026-11-30).
+    companies: {
+        draft: true,
+        label: "Member companies",
+        title: "The companies at our table.",
+        body: "Every member brings a business with them. These are the companies our members lead and represent — the network a seat at KBBCC opens.",
+        link: { label: "Meet our members", href: "/members" },
+        cta: {
+            label: "Corporate membership",
+            title: "Your company, at the table.",
+            link: { label: "Apply to join", href: "/membership" },
+        },
+    },
+
     moments: {
         label: "Moments",
         title: "Evenings worth remembering.",
