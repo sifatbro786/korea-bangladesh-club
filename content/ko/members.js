@@ -24,7 +24,7 @@ export const membersKo = {
             { role: "사무총장", org: "nexoIT Solution CEO" },
             { name: "박서연", role: "공동 사무총장", org: "BnF International Co. Ltd 지사장" },
             { role: "재무", org: "Shah Sports 이사" },
-            { name: "최은지", role: "조직 담당 이사", org: "B&F Company Ltd 이사" },
+            { name: "최은지", role: "조직 담당 이사", org: "BnF International Co. Ltd 이사" },
             { role: "문화 담당 이사", org: "The Earth Women Beauty Parlour 대표" },
         ],
     },
@@ -59,7 +59,7 @@ export const membersKo = {
             {
                 label: "평생 회원",
                 items: [
-                    { name: "오진우", org: "B&F Company Ltd 총괄 매니저" },
+                    { name: "오진우", org: "BnF International Co. Ltd 총괄 매니저" },
                     { org: "방글라데시 대법원 변호사" },
                     { name: "신혜린", org: "한국어 교사" },
                     { org: "Shah Sports 대표이사" },
@@ -77,7 +77,6 @@ export const membersKo = {
                     { org: "대표: 김재원" },
                     { org: "대표: Imtiaz Hossain" },
                     { org: "대표: 박서연" },
-                    { org: "대표: 최은지" },
                     { org: "대표: 이동현" },
                     { org: "대표: 한지수" },
                     { org: "대표: Farhana Rahman" },

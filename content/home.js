@@ -114,9 +114,10 @@ export const home = {
         title: "The companies at our table.",
         body: "Every member brings a business with them. These are the companies our members lead and represent — the network a seat at KBBCC opens.",
         link: { label: "Meet our members", href: "/members" },
+        // The empty place card at the end of the table (stamped RESERVED).
         cta: {
-            label: "Corporate membership",
-            title: "Your company, at the table.",
+            label: "Reserved",
+            title: "A seat for your company.",
             link: { label: "Apply to join", href: "/membership" },
         },
     },

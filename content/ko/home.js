@@ -83,8 +83,8 @@ export const homeKo = {
         body: "모든 회원은 각자의 비즈니스와 함께합니다. 회원들이 이끌고 대표하는 기업들 — KBBCC의 자리가 열어 주는 네트워크입니다.",
         link: { label: "회원 보기" },
         cta: {
-            label: "기업 회원",
-            title: "귀사의 자리도 준비되어 있습니다.",
+            label: "예약석",
+            title: "귀사를 위한 자리.",
             link: { label: "가입 신청" },
         },
     },
