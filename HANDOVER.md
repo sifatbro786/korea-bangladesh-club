@@ -1,12 +1,13 @@
 # HANDOVER — KBBCC
 
-_Last updated: 2026-11-19 · **Phase 1.5** — whole site translated to Korean (DRAFT copy) → next: Korean proofreading + Korean web font decision, then Phase 2_
+_Last updated: 2026-11-30 · **Phase 2.1 done** — MongoDB + admin auth (JWT access + rotating refresh, sessions, RBAC, rate limit, audit log), `/admin` console shell → next: **Phase 2.2 — media library + content migration to MongoDB** (new chat)_
 
 ## Project snapshot
 - Next.js 16.4.6 (App Router, JS), React 19.3, Tailwind v4.3 (via `@tailwindcss/turbopack`), React Compiler on, `cacheComponents` + `partialPrefetching` on.
 - Fonts: Hahmlet (display) + Google Sans (UI/body), self-hosted via `next/font/local` from `app/fonts/` (variable woff2, latin only, OFL licences beside them).
 - Design tokens: `app/globals.css` (`@theme`); docs in `DESIGN.md`.
-- Dependencies added: `lenis` 1.3.27, `gsap` 3.15.1 (exact-pinned).
+- Dependencies added: `lenis` 1.3.27, `gsap` 3.15.1, `mongoose` 9.13.1, `jose` 6.2.18, `bcryptjs` 3.0.3, `zod` 4.6.7 (all exact-pinned). Node >= 20.19 (`engines`).
+- Env: `.env.example` (committed) lists every variable for all Phase 2 sub-phases; `.env` is gitignored. Validated by `lib/server/env.js` (zod).
 
 ## Folder map
 - `app/[locale]/layout.js` — ROOT layout (locale is a root param): `<html lang>`, fonts, metadata (og:locale), loader head script, `<InitialLoader>`, `<SmoothScroll>`; `generateStaticParams` → en + ko
@@ -48,6 +49,22 @@ _Last updated: 2026-11-19 · **Phase 1.5** — whole site translated to Korean (
 - `design-refs/inspiration/` — taste references (moved out of `public/` so they are not deployed)
 - `design-refs/_unused-club-photos/` — duplicates, burst shots and the AI banner (kept, not deleted)
 
+- **Admin (Phase 2.1)** — everything under `/admin` has its own root layout and neutral light theme:
+  - `app/admin/layout.js` (root: html/body, `admin.css`, noindex, one `<Suspense>`) · `app/admin/admin.css` (admin tokens; Tailwind scans only admin files)
+  - `app/admin/login/` (`page.js` + `actions.js` → `loginAction`) · `app/admin/(panel)/` (`layout.js` = auth + `AdminShell`; `page.js` dashboard; `account/` change password; `forbidden/`; `error.js`; `actions.js` → `logoutAction`)
+  - `app/api/admin/auth/refresh/route.js` — refresh-token rotation (GET = proxy redirect flow, POST = keep-alive)
+  - `components/admin/` — `ui.js` (Button, TextField, Alert, Badge, Panel, PageHeader), `AdminShell`, `SidebarNav`, `nav.js` (sidebar config with permission + `phase` for not-yet-built modules), `SessionKeepAlive`, `LoginForm`, `ChangePasswordForm`, `audit-labels.js`
+  - `lib/server/` — `env.js`, `db.js` (connection singleton), `models/` (User, Session, AuditLog, RateLimit — plain ESM, no `@/` alias, so scripts can import them), `audit.js` (`audit()`, `listAudit()`), `rate-limit.js`, `request-meta.js`
+  - `lib/server/auth/` — `jwt.js`, `cookies.js`, `paths.js`, `gate.js` (used by proxy, no DB), `password.js`, `roles.js` (RBAC, pure), `session.js` (create/rotate/revoke), `dal.js` (`getCurrentUser`, `requireUser`, `requirePermission`, `authorizeAction`)
+  - `scripts/db-setup.mjs` → `npm run db:setup` (indexes + first super admin)
+
+## Local setup (backend)
+1. `npm install` (adds mongoose, jose, bcryptjs, zod).
+2. In `.env`: `MONGODB_URI`, `AUTH_JWT_SECRET` (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (≥12 chars).
+3. `npm run db:setup` → indexes + first super admin. Then clear `ADMIN_SEED_PASSWORD`.
+4. `npm run dev` → `/admin` → sign in → set a new password → dashboard.
+- Testing `npm run build && npm start` over plain http on a LAN IP (not localhost): set `AUTH_COOKIE_SECURE=false`, otherwise the browser drops the Secure cookies.
+
 ## Phase plan
 - **Phase 0 — Foundation**
   - [x] Step 0: Audit
@@ -66,7 +83,12 @@ _Last updated: 2026-11-19 · **Phase 1.5** — whole site translated to Korean (
   - [x] 24a i18n foundation (Option A, no dependency — Sifat 2026-11-19): `app/[locale]` root, `proxy.js`, EN/KO switch in header + mobile menu, `LocaleLink`, localized content layer, hreflang + sitemap alternates, global 404, Korean nav labels + header UI strings
   - [x] 24b–f Whole site in Korean (Sifat: only the nav changed after 24a): every page's copy, events + news collections, UI strings (forms, validation errors, filters, footer, loader, 404, aria labels), page `<title>`/description, image alt text, dates via `Intl`. Checked by a script that walks every `/ko` page's visible text + aria labels: only brand names, addresses and photographer names stay in Latin script.
   - [ ] 24g Korean web font decision · [ ] Korean proofreading by a native speaker
-- **Phase 2 — Backend + admin dashboard:** MongoDB, auth (JWT/httpOnly), every page's text and images editable, image upload.
+- **Phase 2 — Backend + admin dashboard** (Next.js + MongoDB; one sub-phase per chat)
+  - [x] **2.1 Foundation + auth** (2026-11-30): env + Mongo connection · User/Session/AuditLog/RateLimit models · login (bcrypt) → 15-min JWT access cookie + rotating refresh token with reuse detection · RBAC (super_admin/admin/editor/viewer) · login rate limit per email + IP · proxy gate for `/admin` · `/admin` root layout (neutral light), login, dashboard shell, my account (change password, forced on first login), forbidden, error boundary · audit helper · `npm run db:setup`
+  - [ ] **2.2 Media library + content migration:** `Media` collection · upload (sharp → width/height/blurDataURL, webp, MIME sniff + size limit) · storage adapter (`MEDIA_STORAGE=local|s3`) + `/media/*` serving · seed script: `content/*.js` + `content/ko/*` → Mongo (`en` + `ko` per doc) · `lib/content.js` bodies → Mongo + `"use cache"` + `cacheTag` (static files stay as fallback) · media library UI (grid, upload, alt EN/KO, credit, focal point, usage, delete)
+  - [ ] **2.3 Page content editors:** Home, About, Membership, Members page, Contact, Gallery, Legal, Navigation, Site settings — schema-driven editor, EN/KO tabs, media picker, draft → publish, version history + restore, `revalidateTag` on publish, audit with before/after
+  - [ ] **2.4 Collections + inbox:** Events, News/Notices, Members directory CRUD (order, publish) · membership application + contact forms → Server Actions (zod, honeypot, rate limit, Mongo, SMTP email) · inbox (status, notes, CSV export)
+  - [ ] **2.5 SEO, users, audit, settings, hardening:** SEO centre (per-page title/description/OG, noindex, redirects, sitemap) · user management (invite, role, disable, force reset, sessions list/revoke, admins can't touch super admins) · optional TOTP 2FA · audit log viewer (filters, diff) · settings (contact, social, SMTP test, maintenance) · dashboard stats · CSP/security headers · backup + deploy guide
 - **Phase 3 — E-commerce:** single-store B2B/B2C, managed by the club, connected to B&F's Kmarket.com.
 
 ## Decisions (locked)
@@ -178,6 +200,21 @@ _Last updated: 2026-11-19 · **Phase 1.5** — whole site translated to Korean (
 
 54. **President is real: Chongwan Park** (Sifat, 2026-11-19) — portrait `leader-portrait-01` (the homepage one). Set in `content/home.js` (leadership), `content/about.js` (committee) and `content/members.js` (office bearers president; replaces the dummy Mahbubur Rahman Chowdhury, who was also removed from the corporate directory, and his stock portrait `member-portrait-08` was deleted so it is not credited). `org`, `country` and `message` are `null` until the club supplies them (UI hides them) — no words are put in his mouth on /members. The homepage quote is still `draft: true` placeholder copy and must be replaced by his real message. Name is in Latin script on /ko until his Hangul spelling is confirmed. The portrait source is 276px, so /members shows it framed at ≤256px (never stretched).
 
+55. **Admin = neutral light theme** (Sifat, 2026-11-30), separate from the site: own root layout `app/admin/layout.js` + `app/admin/admin.css` (`@import "tailwindcss" source(none)` + `@source` admin folders only). Navy primary, logo red for danger, Google Sans UI, Hahmlet only for page titles. No loader, no Lenis, no motion.
+56. **Auth model (Phase 2.1):**
+    - Access token: JWT HS256 (`jose`), `AUTH_ACCESS_TOKEN_TTL_MINUTES` (15), claims `sub` (user), `sid` (session), `role`, `tv` (user.tokenVersion). Cookie `__Host-kbbcc_at` (httpOnly, Secure, SameSite=Lax, Path=/). Names lose the prefix when `AUTH_COOKIE_SECURE=false`.
+    - Refresh token: 32 random bytes, only its SHA-256 is stored (`Session.refreshHash`). Cookie `__Secure-kbbcc_rt` with **Path=/api/admin/auth** (never sent to pages). Rotated on every use; replaying an old one (>30 s after rotation) revokes the session + audits `security.refresh_reuse`. Idle TTL 7 d, absolute cap 30 d.
+    - **proxy.js** only checks the JWT signature (no DB). GET without a valid token → 307 to `/api/admin/auth/refresh?next=` → rotate → back, or → `/admin/login?next=`. Non-GET (Server Actions) pass through; `SessionKeepAlive` POSTs the refresh endpoint ~2 min before expiry while the tab is visible.
+    - **DAL is the real check** (`lib/server/auth/dal.js`): JWT + session not revoked/expired + user active + tokenVersion match, on every page/action (memoised per request). Pages call `requireUser()` / `requirePermission()` themselves — never rely on the layout alone. Actions call `authorizeAction(permission)` and return an error state.
+    - The login page (not the proxy) redirects signed-in users away, so a valid JWT of a revoked session can't loop.
+    - Passwords: bcryptjs cost 12, policy ≥12 chars, ≤72 bytes (bcrypt limit), not trivially repetitive. Unknown email → dummy hash compare (same timing), same message for every failure (no enumeration).
+    - Rate limits (Mongo fixed window, shared across processes): login `AUTH_MAX_LOGIN_ATTEMPTS` (5) per email + 30 per IP per `AUTH_LOCKOUT_MINUTES` (15); password change 10 / 15 min / user. Client IP from `X-Forwarded-For` only when `TRUST_PROXY=true`.
+    - `/admin` responses: `X-Robots-Tag: noindex`, `X-Frame-Options: DENY`, nosniff, `Referrer-Policy: same-origin`; robots.txt disallows `/admin` + `/api/`.
+57. **RBAC** (`lib/server/auth/roles.js`): super_admin (everything, incl. settings) · admin (content publish, media delete, inbox manage, SEO, users, audit) · editor (edit content, upload media, read inbox) · viewer (read only). New modules add a permission there, gate the page with `requirePermission` and the nav item with `permission`.
+58. **Audit log** is append-only (update hooks throw), actor is a snapshot, TTL `AUDIT_LOG_RETENTION_DAYS` (365) via `expireAt`. Write with `audit({ action, actor, target, meta, changes })` — never throws. Action names: `auth.login`, `auth.logout`, `user.password_change`, `user.create`, `security.refresh_reuse`; content modules use `<entity>.<verb>` and pass `changes: { before, after }`.
+59. **Indexes:** `autoIndex` is off in production; `npm run db:setup` syncs all indexes (incl. TTL) — run it after every deploy that adds a model. It also creates the first super admin from `ADMIN_SEED_*` (only if none exists) with `mustChangePassword: true`.
+60. **First-login flow:** a user with `mustChangePassword` is redirected to `/admin/account?setup=1` by `requireUser()` until they set a new password; changing it signs out every other device.
+
 ## Open items (waiting on client/Sifat)
 - **Real member list for `/members`** — office bearers (with ranks), executive committee, directory by category, portraits, and each member's consent to be listed. Everything there now is dummy.
 - **Korean (KO) copy is fully drafted** (Claude): a native Korean speaker (club member) must proofread `content/ko/*` and `lib/i18n/dictionaries/ko.js` before launch. Legal pages also need the club's legal adviser.
@@ -190,16 +227,20 @@ _Last updated: 2026-11-19 · **Phase 1.5** — whole site translated to Korean (
 - Committee names (About page shows "To be confirmed"), real event calendar, tier fees, membership process — all `draft: true`.
 - Logo is a raster cut-out (324px). Ask the club for the SVG / original artwork for crisp large sizes.
 
-## Phase 2 — first decisions/inputs needed
-- MongoDB host (Atlas vs on the VPS) and image storage (VPS disk vs S3/Cloudinary).
-- Dependency approvals: `mongoose`, `zod`, password hashing (`argon2` or `bcryptjs`), email (`nodemailer`/Resend).
-- Admin roles (super_admin / editor) and who gets accounts.
-- Where form submissions go (secretariat email address).
-- Deployment target (STR VPS or client's Hostinger) and the domain → `SITE_URL`.
+## Phase 2 — decisions/inputs still needed
+- MongoDB host (Atlas vs on the VPS) → just `MONGODB_URI`; code is the same.
+- Image storage for 2.2: VPS disk (`MEDIA_STORAGE=local`) vs S3/R2. Default plan: local disk outside `/public`, served by a route handler (nginx can take over later).
+- Dependency approvals still to come: 2.2 `sharp` (already in node_modules via Next, would become direct) · 2.4 `nodemailer` · 2.5 TOTP lib (e.g. `otpauth`) if 2FA is wanted.
+- Who gets accounts and which role.
+- Secretariat email for form notifications (`MAIL_INBOX_TO`) + SMTP account.
+- Deployment target (STR VPS or client's Hostinger) and the domain → `SITE_URL`, `TRUST_PROXY=true` behind nginx.
 
 ## Known caveats
 - Unknown event/news slugs (`/events/xyz`) stream the not-found UI with status 200 (Partial Prerender fallback) — pre-existing Next behaviour, not caused by i18n. Fine for now; revisit with Phase 2 data.
 - `.next/kbbcc-src.tgz` is a throwaway source snapshot used for browser testing; it is inside the gitignored build folder and disappears on the next `next build`/clean.
 - Lockfile was edited surgically to add only gsap + lenis (a Linux npm 10 would drop the `libc` fields your Windows npm writes). Run `npm install` once on Windows to confirm it is a no-op.
 - `node_modules` was installed on Windows; build/lint must be run on Sifat's machine (`npm run build`, `npm run lint`).
+- **Phase 2.1 was verified without a live MongoDB** (no Mongo binary reachable from the sandbox): build + lint clean, unit checks (JWT sign/verify/tamper, open-redirect guard, password policy, RBAC, env parsing) and HTTP checks with `next start` (gate redirect chain, refresh 401/403, cookie clearing, login page, noindex, site routes unchanged). The sign-in → dashboard → change password → sign out flow must be tested on Sifat's machine with a real DB (steps in the 2.1 report).
+- Lockfile for the 2.1 deps was regenerated with **npm 11** `--package-lock-only` (keeps the `libc` fields; diff = additions only). `npm install` on Windows should be a no-op apart from installing the new packages.
+- `scripts/*.mjs` import the `.js` models through Node's ESM syntax detection (package has no `"type": "module"`); Node prints a one-line "Reparsing as ES module" warning — harmless.
 - `AGENTS.md` is auto-generated by `next dev` — read `node_modules/next/dist/docs/` before using any Next API.

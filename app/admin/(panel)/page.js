@@ -1,0 +1,98 @@
+import { auditLabel } from "@/components/admin/audit-labels";
+import { Badge, PageHeader, Panel } from "@/components/admin/ui";
+import { listAudit } from "@/lib/server/audit";
+import { requirePermission } from "@/lib/server/auth/dal";
+import { ROLE_LABELS, can } from "@/lib/server/auth/roles";
+
+export const metadata = { title: "Dashboard" };
+
+const TZ = "Asia/Dhaka";
+const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function greeting() {
+    const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+    return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** What's live and what's next — mirrors HANDOVER.md's Phase 2 plan. */
+const ROADMAP = [
+    { phase: "2.1", title: "Sign-in, sessions, roles, audit trail", done: true },
+    { phase: "2.2", title: "Media library + content moved to MongoDB" },
+    { phase: "2.3", title: "Edit every page (English + Korean), drafts, history" },
+    { phase: "2.4", title: "Events, news, members, membership & contact inbox" },
+    { phase: "2.5", title: "SEO, users, audit viewer, settings, security hardening" },
+];
+
+export default async function DashboardPage() {
+    const user = await requirePermission("dashboard.view");
+    const seeAll = can(user.role, "audit.read");
+    const activity = await listAudit({ actorId: seeAll ? undefined : user.id, limit: 8 });
+
+    return (
+        <>
+            <PageHeader title={`${greeting()}, ${user.name.split(/\s+/)[0]}.`} description="Here is what's happening in the console." />
+
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <Panel title="Recent activity" description={seeAll ? "Everyone, newest first" : "Your account, newest first"}>
+                    {activity.length ? (
+                        <ul className="divide-y divide-line">
+                            {activity.map((entry) => (
+                                <li key={entry.id} className="flex items-start gap-4 px-5 py-3">
+                                    <span
+                                        aria-hidden="true"
+                                        className={`mt-2 size-1.5 shrink-0 rounded-full ${entry.status === "failure" ? "bg-danger" : "bg-success"}`}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-[14px] text-ink">
+                                            {auditLabel(entry)}
+                                            {entry.status === "failure" ? <span className="sr-only"> (failed)</span> : null}
+                                        </p>
+                                        <p className="truncate text-[13px] text-ink-3">
+                                            {entry.actor ? entry.actor.name ?? entry.actor.email : entry.target?.label ?? "Unknown"} · {entry.ip ?? "—"}
+                                        </p>
+                                    </div>
+                                    <time dateTime={entry.createdAt} className="shrink-0 text-[13px] tabular-nums text-ink-3">
+                                        {dateTime.format(new Date(entry.createdAt))}
+                                    </time>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="px-5 py-8 text-ink-3">No activity yet.</p>
+                    )}
+                </Panel>
+
+                <div className="space-y-6">
+                    <Panel title="Your account">
+                        <dl className="space-y-3 px-5 py-4 text-[14px]">
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink-3">Role</dt>
+                                <dd>
+                                    <Badge tone="primary">{ROLE_LABELS[user.role]}</Badge>
+                                </dd>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-ink-3">Email</dt>
+                                <dd className="truncate text-ink">{user.email}</dd>
+                            </div>
+                        </dl>
+                    </Panel>
+
+                    <Panel title="Build progress">
+                        <ol className="space-y-3 px-5 py-4">
+                            {ROADMAP.map((step) => (
+                                <li key={step.phase} className="flex gap-3 text-[14px]">
+                                    <span className={`w-7 shrink-0 tabular-nums ${step.done ? "text-success" : "text-ink-3"}`}>{step.phase}</span>
+                                    <span className={step.done ? "text-ink" : "text-ink-2"}>
+                                        {step.title}
+                                        {step.done ? <span className="sr-only"> (done)</span> : null}
+                                    </span>
+                                </li>
+                            ))}
+                        </ol>
+                    </Panel>
+                </div>
+            </div>
+        </>
+    );
+}

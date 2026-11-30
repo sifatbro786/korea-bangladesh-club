@@ -1,0 +1,71 @@
+/*
+ * KBBCC Admin — neutral light theme (Sifat, 2026-11-30). Separate from the public site:
+ * the site's tokens live in app/globals.css and are NOT loaded here.
+ * Tailwind only scans admin files, so this bundle stays small.
+ */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../components/admin";
+
+@theme {
+    --color-*: initial;
+    --color-canvas: #f5f5f2; /* page */
+    --color-panel: #fcfcfa; /* cards, sidebar */
+    --color-sunken: #ecece7; /* inputs hover, table stripes */
+    --color-ink: #17181b; /* primary text — 16.9:1 on canvas */
+    --color-ink-2: #45474c; /* secondary text — 9.1:1 */
+    --color-ink-3: #66686d; /* meta text — 5.3:1 */
+    --color-line: #e1e1da;
+    --color-line-strong: #c9c9c1;
+
+    --color-primary: #1d2a4d; /* logo navy */
+    --color-primary-hover: #283a67;
+    --color-on-primary: #f5f5f2;
+    --color-brand: #7a5e38; /* champagne, deepened for light bg */
+
+    --color-danger: #9b1c24; /* logo red */
+    --color-danger-soft: #f6e8e7;
+    --color-success: #2b6448;
+    --color-success-soft: #e6f0ea;
+    --color-warning: #7c540f;
+    --color-warning-soft: #f6eedd;
+
+    --radius-*: initial;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+
+    --shadow-*: initial;
+    --shadow-pop: 0 1px 2px rgb(23 24 27 / 0.06), 0 8px 24px rgb(23 24 27 / 0.08);
+}
+
+@theme inline {
+    --font-sans: var(--font-google-sans), system-ui, "Segoe UI", sans-serif;
+    --font-display: var(--font-hahmlet), Georgia, serif;
+}
+
+@layer base {
+    html {
+        background: var(--color-canvas);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        font-synthesis-style: none;
+    }
+
+    ::selection {
+        background: var(--color-primary);
+        color: var(--color-on-primary);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+}
