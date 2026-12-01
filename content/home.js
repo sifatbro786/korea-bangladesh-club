@@ -9,12 +9,9 @@ export const home = {
         title: ["Two nations.", "One table."],
         body: "The Korea Bangladesh Business & Cultural Club brings together the people building trade, investment and friendship between South Korea and Bangladesh — in one room, around one table.",
         cta: { label: "Discover the club", href: "#intro" },
-        // Background slider (Sifat, 2026-11-30): the text above stays; only the photo + its small label change.
-        interval: 5, // seconds per slide
-        slides: [
-            { label: "Trade", caption: "Introductions that become supply chains.", image: "hero-trade-port-dusk" },
-            { label: "Culture", caption: "Two countries' festivals on one calendar.", image: "hero-culture-lanterns" },
-            { label: "Investment", caption: "Korean investors and Bangladeshi enterprises at one table.", image: "hero-investment-yeouido" },
+        panes: [
+            { image: "hero-seoul-alley", city: "South Korea", coords: "Seoul · 37.57° N 126.98° E" },
+            { image: "hero-dhaka-metro", city: "Bangladesh", coords: "Dhaka · 23.81° N 90.41° E" },
         ],
     },
 

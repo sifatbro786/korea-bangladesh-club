@@ -484,110 +484,40 @@ html.menu-open {
         visibility 0s;
 }
 
-/* ───────────────────────── Hero ───────────────────────── */
-/* The h1 is never hidden (it is the LCP candidate). Only decoration animates.
-   Background slider (HeroSlider): photos are stacked; data-state = active | leaving | idle.
-   - The incoming photo wipes in from the right over the one leaving (only after the first change —
-     the first photo is simply there on load), then drifts scale 1.1 → 1 for the length of its slide.
-   - The clock is the active switcher hairline (`hero-progress`, --interval); its animationend advances. */
+/* ───────────────────────── Hero intro ───────────────────────── */
+/* The h1 is never hidden (it is the LCP candidate). Only decoration animates. */
 
-.hero-photo {
-    visibility: hidden;
-    z-index: 0;
+.hero-pane img {
+    transition: transform 2.6s var(--ease-club);
 }
 
-.hero-photo[data-state="leaving"] {
-    visibility: visible;
-    z-index: 1;
+/* No divider. Mobile: the panes are stacked and the lower one dissolves into the upper.
+   Desktop: both panes are 70% wide (Seoul left, Dhaka right, overlapping 30–70%); the Dhaka pane fades in
+   around --split (viewport %, 30–70, driven by the cursor in HeroIntro). The mask is relative to the Dhaka
+   pane, which starts at 30% of the viewport, hence the remap. */
+#hero {
+    --split: 50%;
+    --hero-blend-y: 14svh;
 }
 
-.hero-photo[data-state="active"] {
-    visibility: visible;
-    z-index: 2;
+.hero-pane + .hero-pane {
+    margin-top: calc(var(--hero-blend-y) * -1);
+    height: calc(100% + var(--hero-blend-y));
+    mask-image: linear-gradient(to bottom, transparent, black var(--hero-blend-y));
 }
 
-.hero-caption {
-    transition:
-        opacity 0.7s var(--ease-club),
-        transform 0.9s var(--ease-club);
-}
-
-.hero-caption:not([data-state="active"]) {
-    opacity: 0;
-    transform: translate3d(0, -0.4rem, 0);
-    pointer-events: none;
-}
-
-[data-moved] .hero-caption[data-state="active"] {
-    transition-delay: 0.35s;
-}
-
-.hero-progress {
-    transform: scaleX(0);
-    transform-origin: left center;
-}
-
-.hero-progress[data-active] {
-    animation: hero-progress var(--interval, 5s) linear forwards;
-    animation-play-state: paused;
-}
-
-.hero-progress[data-active][data-playing] {
-    animation-play-state: running;
-}
-
-@keyframes hero-progress {
-    to {
-        transform: scaleX(1);
-    }
-}
-
-@keyframes hero-wipe {
-    from {
-        clip-path: inset(0 0 0 100%);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    /* No autoplay (no clock) — the active hairline is simply full; changes are instant. */
-    .hero-progress[data-active] {
-        animation: none;
-        transform: scaleX(1);
-    }
-
-    .hero-photo[data-state="leaving"] {
-        visibility: hidden;
-    }
-
-    .hero-caption {
-        transition: none;
+@media (min-width: 48rem) {
+    .hero-pane + .hero-pane {
+        --edge: calc((var(--split) - 30%) * 10 / 7);
+        margin-top: 0;
+        height: auto;
+        mask-image: linear-gradient(to right, transparent calc(var(--edge) - 2.5vw), black calc(var(--edge) + 2.5vw));
     }
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    .hero-photo img {
-        transform: scale(1.1);
-    }
-
-    /* Drift: runs while the photo is on screen (a little longer than the slide, so it never stops mid-view). */
-    #hero[data-intro="play"] .hero-photo[data-state="active"] img,
-    .hero-photo[data-state="leaving"] img {
-        transform: scale(1);
-        transition: transform calc(var(--interval, 5s) + 2.5s) cubic-bezier(0.25, 0.1, 0.25, 1);
-    }
-
-    [data-moved] .hero-photo[data-state="active"] {
-        animation: hero-wipe 1.4s var(--ease-club) both;
-    }
-
-    .hero-photo[data-state="leaving"] img {
-        filter: brightness(0.7);
-        transition:
-            transform calc(var(--interval, 5s) + 2.5s) cubic-bezier(0.25, 0.1, 0.25, 1),
-            filter 1.4s var(--ease-club);
+    #hero:not([data-intro="play"]) .hero-pane img {
+        transform: scale(1.08);
     }
 
     .hero-fade {

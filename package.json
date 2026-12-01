@@ -8,8 +8,7 @@
         "start": "next start",
         "lint": "eslint",
         "db:setup": "node --env-file=.env scripts/db-setup.mjs",
-        "db:seed-content": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/lib/alias-hooks.mjs scripts/content-seed.mjs",
-        "db:migrate-hero": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/lib/alias-hooks.mjs scripts/migrate-hero-slider.mjs"
+        "db:seed-content": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/lib/alias-hooks.mjs scripts/content-seed.mjs"
     },
     "dependencies": {
         "bcryptjs": "3.0.3",
