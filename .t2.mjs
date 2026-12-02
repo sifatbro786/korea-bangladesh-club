@@ -1,0 +1,15 @@
+import { STATIC_DOCUMENTS } from "@/content/sources.js";
+import { CONTENT_SCHEMAS } from "@/lib/content-schemas/index.js";
+import { validateContent } from "@/lib/server/content-validation.js";
+const src = (await import("node:fs")).readFileSync("scripts/fix-hero-panes.mjs","utf8");
+const fn = src.slice(src.indexOf("function repair"), src.indexOf("const doc ="));
+const file = STATIC_DOCUMENTS.home; const panes = file.en.hero.panes; const panesKo = file.ko?.hero?.panes ?? null;
+const repair = eval(`(${fn.replace("function repair","function")})`);
+const migrated = structuredClone(file.en); delete migrated.hero.panes; migrated.hero.slides=[{label:"Trade"}]; migrated.hero.interval=5; migrated.hero.body="ADMIN EDITED TEXT";
+const ko = structuredClone(file.ko); delete ko.hero.panes; ko.hero.slides=[{label:"무역"}];
+const r = repair(migrated, ko);
+console.log("en hero keys:", Object.keys(r.en.hero), "| body kept:", r.en.hero.body);
+console.log("ko hero keys:", Object.keys(r.ko.hero));
+console.log("already ok ->", repair(file.en, file.ko));
+const v = await validateContent(CONTENT_SCHEMAS.home, r, async ids => new Set(ids));
+console.log("schema valid:", v.ok, v.ok ? "" : v.fieldErrors);
