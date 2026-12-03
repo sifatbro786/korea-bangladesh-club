@@ -61,7 +61,8 @@ export default function OfficeBearers({ data }) {
                 </div>
             </article>
 
-            {/* Other office bearers */}
+            {/* Other office bearers — none for now (commented out in content/members.js) */}
+            {officers?.length ? (
             <ul className="mt-24 grid grid-cols-2 gap-x-5 gap-y-14 md:mt-32 lg:grid-cols-4 lg:gap-x-8">
                 {officers.map((m, i) => (
                     <Reveal as="li" key={m.name} delay={(i % 4) * 70} className={i % 2 === 1 ? "mt-12 lg:mt-24" : ""}>
@@ -83,6 +84,7 @@ export default function OfficeBearers({ data }) {
                     </Reveal>
                 ))}
             </ul>
+            ) : null}
         </section>
     );
 }

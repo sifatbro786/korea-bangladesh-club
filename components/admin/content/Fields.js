@@ -214,7 +214,7 @@ function ImagesLeaf({ def, path, ctx }) {
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {list.map((key, i) => (
                     <li key={`${key}-${i}`} className="rounded-md border border-line p-1.5">
-                        <Thumb item={ctx.media[key]} className="aspect-[4/3]" />
+                        <Thumb item={ctx.media[key]} className="aspect-4/3" />
                         <div className="mt-1 flex justify-between">
                             <button type="button" className={smallBtn} disabled={ctx.disabled || i === 0} onClick={() => ctx.list(path, { type: "move", index: i, to: i - 1 })} aria-label={`Move image ${i + 1} earlier`}>
                                 ←

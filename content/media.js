@@ -420,6 +420,20 @@ export const media = {
         blurDataURL:
             "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAwAgCdASoIAAoAA4BaJZQC7AYtBbL1CRowAAD+4pT8DtEy4eMRgZPHY2/BsBsaCo+MkuWGO7PMWspVokhsgBiFV761tFDP46NwUkmACAA=",
     },
+    // REAL (Sifat, 2026-12-03): founding member, supplied by Sifat. Tall 1371×2753 photo — the face sits in the top third.
+    "member-mahbubar-rahim": {
+        id: "member-mahbubar-rahim",
+        src: "/images/members/mahbubar-rahim.jpeg",
+        alt: "Portrait of Mohd. Mahbubar Rahim, CEO of Brand Cart, in a grey blazer and navy shirt",
+        width: 1371,
+        height: 2753,
+        objectPosition: "center 4%",
+        grade: "club", // event snapshot with yellow mixed lighting — same treatment as the President's portrait
+        source: "club",
+        credit: null,
+        blurDataURL:
+            "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAAAwAgCdASoIABAABUB8JaACdAD5jVvDS8TKAAD973vGFJS1mOUJ7AeplOBtl1ee+xsVXhDsmRChaU1EkAAAAA==",
+    },
     "member-portrait-10": {
         id: "member-portrait-10",
         src: unsplashSrc("photo-1604904612715-47bf9d9bc670"),

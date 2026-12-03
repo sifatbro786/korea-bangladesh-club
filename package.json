@@ -9,6 +9,7 @@
         "lint": "eslint",
         "db:setup": "node --env-file=.env scripts/db-setup.mjs",
         "db:seed-content": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/lib/alias-hooks.mjs scripts/content-seed.mjs",
+        "db:simplify-members": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/lib/alias-hooks.mjs scripts/simplify-members.mjs",
         "db:fix-hero": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/lib/alias-hooks.mjs scripts/fix-hero-panes.mjs"
     },
     "dependencies": {

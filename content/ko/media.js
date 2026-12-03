@@ -34,6 +34,7 @@ export const mediaAltKo = {
     "member-portrait-06": "야외에서 팔짱을 끼고 미소 짓는 연회색 정장 차림의 남성",
     "member-portrait-07": "어두운 블레이저와 회색 셔츠를 입은 안경 쓴 수염 난 남성",
     "member-shafiul-islam": "마이크를 들고 말하는 STR Solutions Ltd 대표이사 MD Shafiul Islam의 인물 사진",
+    "member-mahbubar-rahim": "회색 블레이저와 남색 셔츠를 입은 Brand Cart CEO Mohd. Mahbubar Rahim의 인물 사진",
     "member-portrait-10": "회색 배경 앞의 회색 블레이저와 검은 셔츠 차림의 여성",
     "member-portrait-11": "흰 배경 앞의 검은 정장과 흰 셔츠 차림의 여성",
     "member-portrait-12": "턱에 손을 대고 미소 짓는 검은 블레이저 차림의 여성",
